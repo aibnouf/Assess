@@ -4,29 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doctor Login</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script type="module">
+  import { bootAnalytics } from './config.js';
+  bootAnalytics();
+</script>
+
 <style>
 body{display:grid;place-items:center;padding:20px;padding-bottom:20px}
-.login-card{
-  background:var(--surface);border-radius:24px;padding:44px 36px;
-  max-width:420px;width:100%;text-align:center;
-  box-shadow:var(--shadow-lg);border:1px solid rgba(226,232,240,.6);
-  animation:fadeUp .55s ease both}
-.login-card .logo{
-  width:72px;height:72px;margin:0 auto 18px;border-radius:22px;
-  background:linear-gradient(135deg,var(--primary-light),var(--primary));
-  display:grid;place-items:center;font-size:34px;color:#fff;
-  box-shadow:0 12px 32px rgba(13,148,136,.32);animation:float 4s ease-in-out infinite}
-.login-card h1{font-size:24px;font-weight:700;margin-bottom:8px}
-.login-card p{color:var(--text-muted);margin-bottom:28px;font-size:15px}
-#msg{margin-top:16px;color:var(--danger);font-size:14px;min-height:20px}
 .g-logo{width:18px;height:18px}
+#msg{margin-top:16px;color:var(--danger);font-size:14px;min-height:20px}
 </style>
 </head>
 <body>
+
 <div class="login-card">
   <div class="logo">🩺</div>
   <h1>Doctor Access</h1>
@@ -43,44 +42,37 @@ body{display:grid;place-items:center;padding:20px;padding-bottom:20px}
   <div id="msg"></div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script>
-const firebaseConfig = {
-  // ⚠️ SAME CONFIG AS index.html / app.js
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
+<script type="module">
+  import { CONFIG, bootFirebase } from './config.js';
+  const { auth } = bootFirebase({ withAuth: true });
+  const CLAIM = CONFIG.doctors.customClaim;
+  const ROUTE = CONFIG.routes.doctorDash;
 
-async function go(user){
-  const tok = await user.getIdTokenResult(true);
-  if (tok.claims.doctor === true){
-    location.href = 'dashboard.html';
-  } else {
-    await auth.signOut();
-    document.getElementById('msg').textContent =
-      'This account is not authorized as a doctor. Contact admin.';
+  async function go(user){
+    const tok = await user.getIdTokenResult(true);
+    if (tok.claims[CLAIM] === true){
+      location.href = ROUTE;
+    } else {
+      await auth.signOut();
+      document.getElementById('msg').textContent =
+        'This account is not authorized as a doctor. Contact admin.';
+    }
   }
-}
 
-document.getElementById('googleBtn').addEventListener('click', async ()=>{
-  const provider = new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({prompt:'select_account'});
-  try{
-    const res = await auth.signInWithPopup(provider);
-    await go(res.user);
-  } catch(err){
-    document.getElementById('msg').textContent = err.message;
-  }
-});
+  document.getElementById('googleBtn').addEventListener('click', async ()=>{
+    const provider = firebase.auth.GoogleAuthProvider
+      ? new firebase.auth.GoogleAuthProvider()
+      : new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    try{
+      const res = await auth.signInWithPopup(provider);
+      await go(res.user);
+    } catch(err){
+      document.getElementById('msg').textContent = err.message;
+    }
+  });
 
-auth.onAuthStateChanged(u=>{ if (u) go(u); });
+  auth.onAuthStateChanged(u=>{ if (u) go(u); });
 </script>
 </body>
 </html>
