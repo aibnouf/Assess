@@ -154,7 +154,7 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:560px){.grid-2{grid-template-columns:1fr}}
 
-/* ===================== CHIPS (checkbox groups) ===================== */
+/* ===================== CHIPS ===================== */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chip{position:relative;display:inline-flex;cursor:pointer}
 .chip input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
@@ -172,35 +172,59 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .chip input:checked + .chip-text::before{
   content:"✓ ";font-weight:700;margin-inline-end:2px;
 }
-/* Symptom chips — amber tint */
 .chips.symptoms .chip input:checked + .chip-text{
   background:var(--warn-soft);border-color:var(--warn);color:#92400e;
   box-shadow:0 2px 8px rgba(245,158,11,.18);
 }
-/* "No symptoms" — green */
 .chips.symptoms .chip.special input:checked + .chip-text{
   background:var(--ok-soft);border-color:var(--ok);color:#166534;
 }
 
-/* ===================== MEDICATIONS + OCR ===================== */
+/* ===================== MEDICATIONS ===================== */
 .meds-wrap{position:relative}
-.scan-btn{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:9px 16px;border-radius:var(--radius-pill);
-  border:1.5px dashed var(--primary);background:var(--primary-soft);
-  color:var(--primary-dark);font-size:14px;font-weight:600;cursor:pointer;
-  margin-bottom:10px;transition:all var(--t);
-}
-.scan-btn:hover{background:#a7f3e3;transform:translateY(-1px)}
-.scan-btn:disabled{opacity:.6;cursor:wait}
-.scan-btn .spin{
-  width:14px;height:14px;border:2px solid rgba(13,148,136,.3);
-  border-top-color:var(--primary-dark);border-radius:50%;
-  animation:spin .7s linear infinite;
-}
 .word-count{position:absolute;bottom:8px;inset-inline-end:12px;
   font-size:11px;color:var(--text-muted);background:var(--surface);
   padding:2px 8px;border-radius:var(--radius-pill);border:1px solid var(--border)}
+
+/* ===================== MEDICATION PHOTOS ===================== */
+.photo-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+  gap:10px;margin-bottom:10px;
+}
+.photo-grid:empty{display:none}
+
+.photo-item{
+  position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;
+  background:var(--surface-soft);border:1.5px solid var(--border);
+  animation:pop .3s ease both;
+}
+.photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-remove{
+  position:absolute;top:6px;inset-inline-end:6px;
+  width:26px;height:26px;border-radius:50%;
+  background:rgba(15,23,42,.7);color:#fff;border:none;
+  font-size:14px;font-weight:700;cursor:pointer;
+  display:grid;place-items:center;transition:all var(--t);
+  backdrop-filter:blur(4px);
+}
+.photo-remove:hover{background:var(--danger);transform:scale(1.08)}
+
+.photo-add{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:16px;border-radius:12px;
+  border:2px dashed var(--primary);background:var(--primary-soft);
+  color:var(--primary-dark);font-size:15px;font-weight:600;
+  cursor:pointer;transition:all var(--t);
+}
+.photo-add:hover{background:#a7f3e3;transform:translateY(-1px)}
+.photo-add.disabled{
+  opacity:.5;cursor:not-allowed;border-color:var(--border);
+  background:var(--surface-soft);color:var(--text-muted);
+}
+.photo-add-icon{font-size:20px}
+.photo-hint{
+  margin-top:8px;font-size:12px;color:var(--text-muted);text-align:center;
+}
 
 /* ===================== VITAL SIGNS ===================== */
 .vitals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
@@ -213,13 +237,13 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .vital input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-glow)}
 .vital-badge{
   font-size:11px;font-weight:700;padding:4px 9px;border-radius:var(--radius-pill);
-  white-space:nowrap;min-width:0;transition:all var(--t);display:none;
+  white-space:nowrap;transition:all var(--t);display:none;
 }
 .vital-badge.ok{background:var(--ok-soft);color:#166534;display:inline-block;animation:pop .3s ease}
 .vital-badge.warn{background:var(--warn-soft);color:#92400e;display:inline-block;animation:pop .3s ease}
 .vital-badge.danger{background:var(--danger-soft);color:#991b1b;display:inline-block;animation:pop .3s ease}
 
-/* ===================== SUMMARY (BMI + ASA) ===================== */
+/* ===================== SUMMARY ===================== */
 .summary{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 @media (max-width:560px){.summary{grid-template-columns:1fr}}
 .summary-card{
@@ -281,7 +305,6 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .bottom-bar .btn{flex:1}
 .bottom-bar .print-btn{flex:0 0 auto;padding:13px 18px}
 
-/* Autosave indicator */
 .autosave{
   position:fixed;bottom:calc(100% + 12px);inset-inline-end:18px;
   font-size:12px;font-weight:600;color:var(--ok);
@@ -322,9 +345,11 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 /* ===================== PRINT ===================== */
 @media print{
   body{background:#fff;padding-bottom:0}
-  .lang-bar,.bottom-bar,.hero-icon,.success-overlay,.scan-btn,.progress-wrap,#autosaveIndicator{display:none!important}
+  .lang-bar,.bottom-bar,.hero-icon,.success-overlay,.photo-add,.photo-remove,.photo-hint,.progress-wrap,#autosaveIndicator{display:none!important}
   .section{box-shadow:none;border:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}
   .chip input:checked + .chip-text{background:#e0f2fe;border-color:#0284c7;color:#0c4a6e}
   .btn{display:none}
   .wrap{padding:0;max-width:100%}
+  .photo-grid{display:flex;flex-wrap:wrap;gap:8px}
+  .photo-item{width:90px;height:90px;break-inside:avoid}
 }
