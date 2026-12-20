@@ -1,40 +1,53 @@
 // ============================================================
-// app.js — Form logic (imports translations.js as ES module)
+// script.js — Patient Form Logic
+// Imports: translations.js, config.js
 // ============================================================
 import { translations } from './translations.js';
+import { CONFIG, bootFirebase } from './config.js';
 
 // ---------- Firebase ----------
-const firebaseConfig = {
-  // ⚠️ REPLACE WITH YOUR OWN FIREBASE CONFIG
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const storage = firebase.storage();
+const { db, storage } = bootFirebase({
+  withFirestore: true,
+  withStorage: true,
+});
+
 db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
 // ---------- Helpers ----------
-const $ = (id) => document.getElementById(id);
+const $  = (id)  => document.getElementById(id);
 const $$ = (sel) => document.querySelectorAll(sel);
 
-let currentLang = localStorage.getItem('assess_lang') || 'ar';
-if (!translations[currentLang]) currentLang = 'ar';
+// ---------- Config Aliases ----------
+const STORAGE_DRAFT  = CONFIG.form.draftStorageKey;
+const STORAGE_LANG   = CONFIG.form.langStorageKey;
+const RTL_LANGS      = CONFIG.form.rtlLanguages;
+const DEFAULT_LANG   = CONFIG.form.defaultLang;
+const AUTOSAVE_MS    = CONFIG.form.autosaveDelayMs;
+const AUTOSAVE_TOAST = CONFIG.form.autosaveToastMs;
+const SUCCESS_MS     = CONFIG.form.successOverlayMs;
 
-const STORAGE_DRAFT = 'assess_draft_v2';
-const RTL_LANGS = ['ar', 'ur'];
+const PHOTO_ENABLED  = CONFIG.features.photos;
+const PHOTO_LIMIT    = CONFIG.storage.photoLimit;
+const PHOTO_MAX_DIM  = CONFIG.storage.photoMaxDim;
+const PHOTO_QUALITY  = CONFIG.storage.photoQuality;
+const PHOTO_PREFIX   = CONFIG.storage.photoPathPrefix;
+
+const ASSESS_COLL    = CONFIG.firestore.assessments;
+const VITAL_RANGES   = CONFIG.vitals;
+
+// ---------- State ----------
+let currentLang = localStorage.getItem(STORAGE_LANG) || DEFAULT_LANG;
+if (!translations[currentLang]) currentLang = DEFAULT_LANG;
+
+const photos = []; // { file: Blob, previewUrl: string }
 
 // ============================================================
 // i18n
 // ============================================================
 function applyLang(lang) {
-  if (!translations[lang]) lang = 'ar';
+  if (!translations[lang]) lang = DEFAULT_LANG;
   currentLang = lang;
-  localStorage.setItem('assess_lang', lang);
+  localStorage.setItem(STORAGE_LANG, lang);
 
   const t = translations[lang];
   document.documentElement.lang = lang;
@@ -49,8 +62,9 @@ function applyLang(lang) {
     b.classList.toggle('active', b.dataset.lang === lang);
   });
 
-  $('successTitle').textContent = t.success;
-  $('successMsg').textContent = t.success;
+  if ($('successTitle')) $('successTitle').textContent = t.success;
+  if ($('successMsg'))   $('successMsg').textContent   = t.success;
+
   updateBMI();
   updateASA();
   updateVitalsBadges();
@@ -66,8 +80,8 @@ function updateBMI() {
   const t = translations[currentLang];
 
   const valueEl = $('bmiValue');
-  const descEl = $('bmiDesc');
-  const warnEl = $('bmiWarn');
+  const descEl  = $('bmiDesc');
+  const warnEl  = $('bmiWarn');
 
   warnEl.classList.remove('show');
   warnEl.textContent = '';
@@ -82,11 +96,11 @@ function updateBMI() {
   valueEl.textContent = bmi.toFixed(1);
 
   let key;
-  if (bmi < 18.5) key = 'bmi-underweight';
-  else if (bmi < 25) key = 'bmi-normal';
-  else if (bmi < 30) key = 'bmi-overweight';
-  else if (bmi < 40) key = 'bmi-obese';
-  else key = 'bmi-morbid';
+  if (bmi < 18.5)      key = 'bmi-underweight';
+  else if (bmi < 25)   key = 'bmi-normal';
+  else if (bmi < 30)   key = 'bmi-overweight';
+  else if (bmi < 40)   key = 'bmi-obese';
+  else                 key = 'bmi-morbid';
 
   descEl.textContent = t[key];
 
@@ -109,27 +123,18 @@ function updateASA() {
 
   $$('input[data-asa]:checked').forEach(el => {
     const level = el.dataset.asa;
-    if (level === 'severe') asa = Math.max(asa, 4);
-    else if (level === 'moderate') asa = Math.max(asa, 3);
-    else if (level === 'mild') asa = Math.max(asa, 2);
+    if (level === 'severe')         asa = Math.max(asa, 4);
+    else if (level === 'moderate')  asa = Math.max(asa, 3);
+    else if (level === 'mild')      asa = Math.max(asa, 2);
   });
 
   $('asaValue').textContent = 'ASA ' + asa;
-  $('asaDesc').textContent = t['asa-' + asa + '-desc'];
+  $('asaDesc').textContent  = t['asa-' + asa + '-desc'];
 }
 
 // ============================================================
 // Vital signs status badges
 // ============================================================
-const VITAL_RANGES = {
-  bpSystolic:  { low: 90,   high: 140,  critLow: 70,   critHigh: 180 },
-  bpDiastolic: { low: 60,   high: 90,   critLow: 40,   critHigh: 120 },
-  heartRate:   { low: 60,   high: 100,  critLow: 40,   critHigh: 140 },
-  respRate:    { low: 12,   high: 20,   critLow: 8,    critHigh: 30  },
-  spo2:        { low: 95,   high: 100,  critLow: 88,   critHigh: 101, inverse: true },
-  temperature: { low: 36.5, high: 37.5, critLow: 35,   critHigh: 39  }
-};
-
 function updateVitalsBadges() {
   const t = translations[currentLang];
 
@@ -147,23 +152,23 @@ function updateVitalsBadges() {
 
     let status, cls;
     if (r.inverse) {
-      if (v < r.critLow) { status = 'vital-critical'; cls = 'danger'; }
-      else if (v < r.low) { status = 'vital-low'; cls = 'warn'; }
-      else { status = 'vital-normal'; cls = 'ok'; }
+      if (v < r.critLow)      { status = 'vital-critical'; cls = 'danger'; }
+      else if (v < r.low)     { status = 'vital-low';      cls = 'warn'; }
+      else                    { status = 'vital-normal';   cls = 'ok'; }
     } else {
       if (v < r.critLow || v > r.critHigh) { status = 'vital-critical'; cls = 'danger'; }
-      else if (v < r.low) { status = 'vital-low'; cls = 'warn'; }
-      else if (v > r.high) { status = 'vital-high'; cls = 'warn'; }
-      else { status = 'vital-normal'; cls = 'ok'; }
+      else if (v < r.low)                  { status = 'vital-low';      cls = 'warn'; }
+      else if (v > r.high)                 { status = 'vital-high';     cls = 'warn'; }
+      else                                 { status = 'vital-normal';   cls = 'ok'; }
     }
 
     badge.textContent = t[status];
-    badge.className = 'vital-badge ' + cls;
+    badge.className   = 'vital-badge ' + cls;
   });
 }
 
 // ============================================================
-// Progress
+// Progress Bar
 // ============================================================
 function updateProgress() {
   const items = [
@@ -184,7 +189,7 @@ function updateProgress() {
 let saveTimer;
 function scheduleAutosave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveDraft, 400);
+  saveTimer = setTimeout(saveDraft, AUTOSAVE_MS);
 }
 
 function saveDraft() {
@@ -192,8 +197,10 @@ function saveDraft() {
   try {
     localStorage.setItem(STORAGE_DRAFT, JSON.stringify(data));
     const ind = $('autosaveIndicator');
-    ind.classList.add('show');
-    setTimeout(() => ind.classList.remove('show'), 1600);
+    if (ind) {
+      ind.classList.add('show');
+      setTimeout(() => ind.classList.remove('show'), AUTOSAVE_TOAST);
+    }
   } catch (e) { /* quota exceeded */ }
 }
 
@@ -233,6 +240,7 @@ $('noSymptoms').addEventListener('change', (e) => {
   updateProgress();
   scheduleAutosave();
 });
+
 $$('.symptom').forEach(s => {
   s.addEventListener('change', () => {
     if (s.checked) $('noSymptoms').checked = false;
@@ -265,6 +273,7 @@ $('assessForm').addEventListener('input', () => {
   updateProgress();
   scheduleAutosave();
 });
+
 $('assessForm').addEventListener('change', () => {
   updateProgress();
   scheduleAutosave();
@@ -277,72 +286,92 @@ $('langBar').addEventListener('click', (e) => {
   const btn = e.target.closest('.lang-btn');
   if (!btn) return;
   applyLang(btn.dataset.lang);
-  gtag('event', 'language_changed', { language: btn.dataset.lang });
+  if (window.gtag) gtag('event', 'language_changed', { language: btn.dataset.lang });
 });
 
 // ============================================================
-// Medication Photos — compress, preview, upload to Storage
+// Medication Photos — compress, preview, upload
 // ============================================================
-const PHOTO_LIMIT = 4;
-const PHOTO_MAX_DIM = 1280;
-const PHOTO_QUALITY = 0.82;
-const photos = []; // { file: Blob, previewUrl: string }
-
-const photoGrid = $('photoGrid');
-const photoInput = $('photoInput');
+const photoGrid     = $('photoGrid');
+const photoInput    = $('photoInput');
 const photoAddLabel = document.querySelector('label.photo-add');
 
 function updatePhotoAddState() {
+  if (!photoAddLabel || !photoInput) return;
   const full = photos.length >= PHOTO_LIMIT;
   photoAddLabel.classList.toggle('disabled', full);
   photoInput.disabled = full;
 }
 
-photoInput.addEventListener('change', async (e) => {
-  const files = Array.from(e.target.files || []);
-  e.target.value = '';
+if (PHOTO_ENABLED && photoInput) {
+  photoInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
 
-  for (const file of files) {
-    if (photos.length >= PHOTO_LIMIT) {
-      alert(translations[currentLang]['photo-limit']);
-      break;
-    }
-    if (!file.type.startsWith('image/')) continue;
+    for (const file of files) {
+      if (photos.length >= PHOTO_LIMIT) {
+        alert(translations[currentLang]['photo-limit']);
+        break;
+      }
+      if (!file.type.startsWith('image/')) continue;
 
-    try {
-      const blob = await compressImage(file);
-      const url = URL.createObjectURL(blob);
-      photos.push({ file: blob, previewUrl: url });
-      renderPhotos();
-    } catch (err) {
-      console.error('Image compress failed', err);
+      try {
+        const blob = await compressImage(file);
+        const url  = URL.createObjectURL(blob);
+        photos.push({ file: blob, previewUrl: url });
+        renderPhotos();
+      } catch (err) {
+        console.error('Image compress failed, using original', err);
+        try {
+          const url = URL.createObjectURL(file);
+          photos.push({ file, previewUrl: url });
+          renderPhotos();
+        } catch (e2) { /* give up */ }
+      }
     }
-  }
-  updatePhotoAddState();
-});
+    updatePhotoAddState();
+  });
+}
 
 function renderPhotos() {
+  if (!photoGrid) return;
   photoGrid.innerHTML = '';
   photos.forEach((p, idx) => {
     const item = document.createElement('div');
     item.className = 'photo-item';
-    item.innerHTML = `
-      <img src="${p.previewUrl}" alt="">
-      <button type="button" class="photo-remove" data-idx="${idx}" aria-label="Remove">✕</button>
-    `;
+
+    const img = document.createElement('img');
+    img.src      = p.previewUrl;
+    img.alt      = '';
+    img.width    = 100;
+    img.height   = 100;
+    img.decoding = 'async';
+    img.loading  = 'lazy';
+
+    const btn = document.createElement('button');
+    btn.type      = 'button';
+    btn.className = 'photo-remove';
+    btn.dataset.idx = idx;
+    btn.setAttribute('aria-label', 'Remove');
+    btn.textContent = '✕';
+
+    item.appendChild(img);
+    item.appendChild(btn);
     photoGrid.appendChild(item);
   });
 }
 
-photoGrid.addEventListener('click', (e) => {
-  const btn = e.target.closest('.photo-remove');
-  if (!btn) return;
-  const idx = parseInt(btn.dataset.idx, 10);
-  URL.revokeObjectURL(photos[idx].previewUrl);
-  photos.splice(idx, 1);
-  renderPhotos();
-  updatePhotoAddState();
-});
+if (photoGrid) {
+  photoGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.photo-remove');
+    if (!btn) return;
+    const idx = parseInt(btn.dataset.idx, 10);
+    URL.revokeObjectURL(photos[idx].previewUrl);
+    photos.splice(idx, 1);
+    renderPhotos();
+    updatePhotoAddState();
+  });
+}
 
 function compressImage(file) {
   return new Promise((resolve, reject) => {
@@ -350,20 +379,29 @@ function compressImage(file) {
     const url = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const scale = Math.min(1, PHOTO_MAX_DIM / Math.max(img.width, img.height));
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Canvas toBlob failed'));
-      }, 'image/jpeg', PHOTO_QUALITY);
+      try {
+        const scale = Math.min(1, PHOTO_MAX_DIM / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width  = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Canvas toBlob returned null'));
+        }, 'image/jpeg', PHOTO_QUALITY);
+      } catch (err) {
+        reject(err);
+      }
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image load failed')); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Image load failed'));
+    };
     img.src = url;
   });
 }
@@ -378,9 +416,9 @@ function clearPhotos() {
 // ============================================================
 // Print
 // ============================================================
-$('printBtn').addEventListener('click', () => {
-  window.print();
-});
+if ($('printBtn') && CONFIG.features.printButton) {
+  $('printBtn').addEventListener('click', () => window.print());
+}
 
 // ============================================================
 // Submit
@@ -404,50 +442,53 @@ $('assessForm').addEventListener('submit', async (e) => {
     return;
   }
 
-  const btn = $('submitBtn');
+  const btn   = $('submitBtn');
   const label = $('submitLabel');
   btn.disabled = true;
   label.innerHTML = '<span class="spinner"></span> ' + t['status-submitting'];
 
   const data = collectForm();
-  data.lang = currentLang;
-  data.bmi = parseFloat($('bmiValue').textContent) || null;
-  data.asaClass = $('asaValue').textContent.replace('ASA ', '');
-  data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-  data.userAgent = navigator.userAgent.slice(0, 200);
-  data.pageUrl = location.href;
+  data.lang       = currentLang;
+  data.bmi        = parseFloat($('bmiValue').textContent) || null;
+  data.asaClass   = $('asaValue').textContent.replace('ASA ', '');
+  data.createdAt  = firebase.firestore.FieldValue.serverTimestamp();
+  data.userAgent  = navigator.userAgent.slice(0, 200);
+  data.pageUrl    = location.href;
 
   try {
-    // 1) Create the assessment doc
-    const docRef = await db.collection('assessments').add(data);
+    // 1) Write assessment document
+    const docRef = await db.collection(ASSESS_COLL).add(data);
 
-    // 2) Upload photos if any
-    if (photos.length > 0) {
+    // 2) Upload photos (optional)
+    if (PHOTO_ENABLED && photos.length > 0) {
       const uploads = photos.map(async (p, idx) => {
-        const path = `assessments/${docRef.id}/med-${idx + 1}.jpg`;
-        const ref = storage.ref(path);
+        const path = `${PHOTO_PREFIX}/${docRef.id}/med-${idx + 1}.jpg`;
+        const ref  = storage.ref(path);
         await ref.put(p.file, { contentType: 'image/jpeg' });
         return ref.getDownloadURL();
       });
       const urls = await Promise.all(uploads);
 
       await docRef.update({
-        medicationPhotos: urls,
+        medicationPhotos:     urls,
         medicationPhotoCount: urls.length
       });
     }
 
-    // 3) GA4 conversion
-    gtag('event', 'assessment_submitted', {
-      language: currentLang,
-      asa_class: data.asaClass,
-      photo_count: photos.length
-    });
+    // 3) GA4 conversion event
+    if (window.gtag) {
+      gtag('event', 'assessment_submitted', {
+        language:    currentLang,
+        asa_class:   data.asaClass,
+        photo_count: photos.length
+      });
+    }
 
+    // 4) Clear local state
     localStorage.removeItem(STORAGE_DRAFT);
     clearPhotos();
 
-    // 4) Success overlay
+    // 5) Success overlay + animation replay
     $('successOverlay').classList.add('show');
     $$('.check circle, .check path').forEach(el => {
       el.style.animation = 'none';
@@ -455,10 +496,11 @@ $('assessForm').addEventListener('submit', async (e) => {
       el.style.animation = '';
     });
 
+    // 6) Auto-reset for kiosk
     setTimeout(() => {
       $('successOverlay').classList.remove('show');
       resetForNextPatient();
-    }, 2800);
+    }, SUCCESS_MS);
 
   } catch (err) {
     console.error(err);
@@ -496,6 +538,6 @@ let formStarted = false;
 $('assessForm').addEventListener('focusin', () => {
   if (!formStarted) {
     formStarted = true;
-    gtag('event', 'form_start', { form: 'pre_anesthesia' });
+    if (window.gtag) gtag('event', 'form_start', { form: 'pre_anesthesia' });
   }
 }, { once: true });
