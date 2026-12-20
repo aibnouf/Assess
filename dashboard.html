@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="./style.css">
 <style>
 body{padding:0}
 .dash-wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
@@ -17,9 +17,9 @@ body{padding:0}
 .dash-header h1{font-size:24px;font-weight:700}
 .dash-header .who{color:var(--text-muted);font-size:14px;margin-top:2px}
 .live-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;
-  color:var(--success);font-weight:600;margin-left:8px}
-.live-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--success);
-  animation:pulseGlow 2s infinite}
+  color:var(--ok);font-weight:600;margin-left:8px}
+.live-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ok);
+  animation:pulseRing 2s infinite}
 
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
   gap:14px;margin-bottom:24px}
@@ -33,7 +33,7 @@ body{padding:0}
 .toolbar input{flex:1;min-width:200px;padding:12px 16px;border:1.5px solid var(--border);
   border-radius:var(--radius-sm);font-size:15px;font-family:inherit;background:var(--surface)}
 .toolbar input:focus{outline:none;border-color:var(--primary);
-  box-shadow:0 0 0 4px rgba(2,132,199,.12)}
+  box-shadow:0 0 0 4px var(--primary-glow)}
 
 .table-wrap{background:var(--surface);border-radius:var(--radius);overflow:hidden;
   box-shadow:var(--shadow-md);border:1px solid rgba(226,232,240,.6)}
@@ -47,21 +47,21 @@ tbody tr{cursor:pointer;transition:background var(--t)}
 tbody tr:hover{background:var(--primary-soft)}
 tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
-.badge.yes{background:var(--success-soft);color:#166534}
+.badge.yes{background:var(--ok-soft);color:#166534}
 .badge.no{background:var(--danger-soft);color:#991b1b}
+.badge.pill{background:var(--primary-soft);color:var(--primary-dark)}
 
 .empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
 .empty .icon{font-size:48px;margin-bottom:12px;opacity:.6}
 .loading{text-align:center;padding:60px 20px;color:var(--text-muted)}
 
-/* Detail modal */
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
-  animation:fadeIn .25s ease}
+  animation:fadeUp .25s ease}
 .modal-bg.show{display:flex}
-.modal{background:var(--surface);border-radius:var(--radius-lg);
-  max-width:640px;width:100%;max-height:85vh;overflow-y:auto;
+.modal{background:var(--surface);border-radius:24px;
+  max-width:680px;width:100%;max-height:85vh;overflow-y:auto;
   box-shadow:0 24px 60px rgba(15,23,42,.35);
   animation:pop .4s cubic-bezier(.34,1.56,.64,1) both}
 .modal-head{padding:22px 24px;border-bottom:1px solid var(--border);
@@ -71,11 +71,16 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
   cursor:pointer;padding:4px 8px;border-radius:8px;transition:background var(--t)}
 .modal-close:hover{background:var(--surface-soft)}
 .modal-body{padding:22px 24px}
-.detail-row{display:grid;grid-template-columns:140px 1fr;gap:16px;
+.detail-row{display:grid;grid-template-columns:160px 1fr;gap:16px;
   padding:12px 0;border-bottom:1px solid var(--border)}
 .detail-row:last-child{border-bottom:none}
 .detail-row .k{font-size:13px;color:var(--text-muted);font-weight:500}
 .detail-row .v{font-size:14px;color:var(--text);word-break:break-word;white-space:pre-wrap}
+.photo-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.photo-strip a{display:block}
+.photo-strip img{width:90px;height:90px;object-fit:cover;
+  border-radius:10px;border:1px solid var(--border);transition:transform var(--t)}
+.photo-strip img:hover{transform:scale(1.05)}
 
 @media (max-width:768px){
   thead{display:none}
@@ -84,6 +89,7 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
   tbody td{border-bottom:none;padding:6px 14px;max-width:none;white-space:normal}
   tbody td::before{content:attr(data-label)': ';font-weight:600;color:var(--text-muted);
     display:inline-block;margin-right:6px}
+  .detail-row{grid-template-columns:1fr;gap:4px}
 }
 </style>
 </head>
@@ -91,7 +97,7 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
 <div class="dash-wrap">
   <div class="dash-header">
     <div>
-      <h1>Patient Assessments <span class="live-dot" id="liveDot">Live</span></h1>
+      <h1>Patient Assessments <span class="live-dot">Live</span></h1>
       <div class="who" id="who"></div>
     </div>
     <div style="display:flex;gap:10px">
@@ -104,7 +110,7 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
     <div class="stat"><div class="label">Today</div><div class="value primary" id="statToday">0</div></div>
     <div class="stat"><div class="label">Total</div><div class="value" id="statTotal">0</div></div>
     <div class="stat"><div class="label">Consent Given</div><div class="value" id="statConsent">0</div></div>
-    <div class="stat"><div class="label">Languages</div><div class="value" id="statLangs">0</div></div>
+    <div class="stat"><div class="label">With Photos</div><div class="value" id="statPhotos">0</div></div>
   </div>
 
   <div class="toolbar">
@@ -120,8 +126,8 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
     <table id="table" style="display:none">
       <thead>
         <tr>
-          <th>Date</th><th>Name</th><th>Age</th><th>Gender</th>
-          <th>Allergies</th><th>Medical History</th><th>Consent</th><th>Lang</th>
+          <th>Date</th><th>Name</th><th>Age</th><th>Sex</th>
+          <th>ASA</th><th>Photos</th><th>Consent</th><th>Lang</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -129,7 +135,6 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
   </div>
 </div>
 
-<!-- Detail modal -->
 <div class="modal-bg" id="modalBg">
   <div class="modal">
     <div class="modal-head">
@@ -144,15 +149,21 @@ tbody tr.new{animation:fadeUp .5s ease both;background:#f0fdf4}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
-const firebaseConfig = { /* SAME CONFIG */ };
+const firebaseConfig = {
+  // ⚠️ SAME CONFIG
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
 let allData = [];
-let lastSeenCount = parseInt(localStorage.getItem('lastSeenCount') || '0', 10);
 
-// ============ Auth guard ============
 auth.onAuthStateChanged(async user=>{
   if (!user){ location.href='login.html'; return; }
   const tok = await user.getIdTokenResult(true);
@@ -162,7 +173,6 @@ auth.onAuthStateChanged(async user=>{
   startListener();
 });
 
-// ============ Real-time listener (efficient reads) ============
 function startListener(){
   const q = db.collection('assessments').orderBy('createdAt','desc').limit(500);
   q.onSnapshot(snap=>{
@@ -171,9 +181,6 @@ function startListener(){
       const d = doc.data();
       docs.push({ id: doc.id, ...d, _ts: d.createdAt?.toDate?.() || null });
     });
-
-    // Detect new arrivals for pulse animation
-    const isNew = allData.length > 0 && docs.length > allData.length;
     allData = docs;
 
     document.getElementById('loading').style.display = 'none';
@@ -183,45 +190,35 @@ function startListener(){
     } else {
       document.getElementById('empty').style.display = 'none';
       document.getElementById('table').style.display = 'table';
-      render(isNew);
+      render();
     }
     updateStats();
-
-    // Track seen count to avoid re-animating old rows
-    if (docs.length > lastSeenCount){
-      localStorage.setItem('lastSeenCount', String(docs.length));
-    }
   }, err=>{
     console.error(err);
-    document.getElementById('loading').textContent = 'Error loading data: ' + err.message;
+    document.getElementById('loading').textContent = 'Error: ' + err.message;
   });
 }
 
-// ============ Render ============
-function render(animateFirst){
+function render(){
   const filter = document.getElementById('search').value.toLowerCase().trim();
   const filtered = filter
     ? allData.filter(d =>
-        [d.name, d.medications, d.medicalHistory, d.allergies]
+        [d.fullName, d.medications, d.otherMedical, d.allergies]
           .some(f => (f||'').toLowerCase().includes(filter)))
     : allData;
 
   const tbody = document.getElementById('tbody');
   tbody.innerHTML = '';
-  filtered.forEach((d, idx)=>{
+  filtered.forEach(d=>{
     const tr = document.createElement('tr');
     const date = d._ts ? d._ts.toLocaleString() : '—';
-    tr.dataset.id = d.id;
-    if (animateFirst && idx < (filtered.length - (filtered.length - (allData.length - lastSeenCount)))) {
-      tr.classList.add('new');
-    }
     tr.innerHTML = `
       <td data-label="Date">${esc(date)}</td>
-      <td data-label="Name">${esc(d.name||'')}</td>
+      <td data-label="Name">${esc(d.fullName||'')}</td>
       <td data-label="Age">${esc(d.age||'')}</td>
-      <td data-label="Gender">${esc(d.gender||'')}</td>
-      <td data-label="Allergies">${esc(d.allergies||'—')}</td>
-      <td data-label="History">${esc((d.medicalHistory||'—').slice(0,60))}</td>
+      <td data-label="Sex">${esc(d.sex||'')}</td>
+      <td data-label="ASA">${d.asaClass ? 'ASA '+esc(d.asaClass) : '—'}</td>
+      <td data-label="Photos">${d.medicationPhotoCount ? '<span class="badge pill">'+d.medicationPhotoCount+' 📷</span>' : '—'}</td>
       <td data-label="Consent"><span class="badge ${d.consent?'yes':'no'}">${d.consent?'Yes':'No'}</span></td>
       <td data-label="Lang">${esc(d.lang||'')}</td>
     `;
@@ -232,7 +229,6 @@ function render(animateFirst){
 
 function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 
-// ============ Stats ============
 function updateStats(){
   const now = new Date();
   const today = allData.filter(d=>{
@@ -243,31 +239,62 @@ function updateStats(){
   document.getElementById('statToday').textContent = today.length;
   document.getElementById('statTotal').textContent = allData.length;
   document.getElementById('statConsent').textContent = allData.filter(d=>d.consent).length;
-  const langs = new Set(allData.map(d=>d.lang).filter(Boolean));
-  document.getElementById('statLangs').textContent = langs.size;
+  document.getElementById('statPhotos').textContent = allData.filter(d=>d.medicationPhotoCount>0).length;
 }
 
-// ============ Modal ============
 const FIELD_LABELS = {
-  name:'Name', age:'Age', gender:'Gender', weight:'Weight (kg)', height:'Height (cm)',
-  allergies:'Allergies', medications:'Medications', medicalHistory:'Medical History',
-  anesthesiaHistory:'Anesthesia History', familyHistory:'Family History',
-  smoking:'Smoking', alcohol:'Alcohol', consent:'Research Consent', lang:'Language'
+  fullName:'Name', age:'Age', sex:'Sex', weight:'Weight (kg)', height:'Height (cm)',
+  contact:'Phone', fileNumber:'File No.', assessmentDate:'Assessment Date',
+  hypertension:'Hypertension', cad:'CAD', heartFailure:'Heart Failure',
+  atrialFib:'Atrial Fib', murmur:'Murmur', stroke:'Previous Stroke',
+  carotidBruit:'Carotid Bruit', copd:'COPD/Asthma', sleepApnea:'Sleep Apnea',
+  ckd:'CKD', liverDisease:'Liver Disease', bleedingDisorder:'Bleeding Disorder',
+  anticoagulants:'Anticoagulants', diabetes:'Diabetes', gerd:'GERD',
+  familyMH:'Family History MH', otherMedical:'Other Medical',
+  chestPain:'Chest Pain', palpitations:'Palpitations', dyspnea:'Dyspnea',
+  syncope:'Syncope', fatigue:'Fatigue', noSymptoms:'No Symptoms',
+  medications:'Medications', allergies:'Allergies',
+  smoking:'Smoking', alcohol:'Alcohol', npoStatus:'NPO Status',
+  dental:'Dental', surgicalHistory:'Surgical History', prevAnesthesia:'Previous Anesthesia',
+  bpSystolic:'BP Systolic', bpDiastolic:'BP Diastolic', heartRate:'Heart Rate',
+  respRate:'Resp Rate', spo2:'SpO2', temperature:'Temperature',
+  bmi:'BMI', asaClass:'ASA Class', consent:'Research Consent', lang:'Language'
 };
 
 function openModal(d){
-  document.getElementById('modalName').textContent = d.name || '—';
+  document.getElementById('modalName').textContent = d.fullName || '—';
   const body = document.getElementById('modalBody');
   body.innerHTML = '';
+
   Object.keys(FIELD_LABELS).forEach(k=>{
     const v = d[k];
-    if (v === undefined || v === '' || v === null) return;
+    if (v === undefined || v === '' || v === null || v === false) return;
+    if (typeof v === 'boolean' && !v) return;
     const row = document.createElement('div');
     row.className = 'detail-row';
-    const val = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v);
+    const val = typeof v === 'boolean' ? 'Yes' : String(v);
     row.innerHTML = `<div class="k">${FIELD_LABELS[k]}</div><div class="v">${esc(val)}</div>`;
     body.appendChild(row);
   });
+
+  // Photos
+  if (d.medicationPhotos && d.medicationPhotos.length){
+    const row = document.createElement('div');
+    row.className = 'detail-row';
+    row.innerHTML = `
+      <div class="k">Medication Photos</div>
+      <div class="v">
+        <div class="photo-strip">
+          ${d.medicationPhotos.map(url =>
+            `<a href="${url}" target="_blank" rel="noopener">
+               <img src="${url}" alt="Medication photo">
+             </a>`).join('')}
+        </div>
+      </div>
+    `;
+    body.appendChild(row);
+  }
+
   // Date
   const dateRow = document.createElement('div');
   dateRow.className = 'detail-row';
@@ -276,28 +303,46 @@ function openModal(d){
 
   document.getElementById('modalBg').classList.add('show');
 }
+
 document.getElementById('modalClose').addEventListener('click', ()=>document.getElementById('modalBg').classList.remove('show'));
 document.getElementById('modalBg').addEventListener('click', e=>{ if (e.target.id === 'modalBg') document.getElementById('modalBg').classList.remove('show'); });
 document.addEventListener('keydown', e=>{ if (e.key === 'Escape') document.getElementById('modalBg').classList.remove('show'); });
 
-// ============ Search (debounced) ============
 let searchTimer;
 document.getElementById('search').addEventListener('input', ()=>{
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(()=>render(false), 200);
+  searchTimer = setTimeout(render, 200);
 });
 
-// ============ CSV export ============
 document.getElementById('exportBtn').addEventListener('click', ()=>{
   if (allData.length === 0){ alert('No data to export.'); return; }
-  const headers = ['Date','Name','Age','Gender','Weight','Height','Allergies','Medications',
-    'Medical History','Anesthesia History','Family History','Smoking','Alcohol','Consent','Language'];
+  const headers = ['Date','Name','Age','Sex','Weight','Height','Phone','File No.',
+    'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib','Murmur',
+    'Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD','Liver Disease',
+    'Bleeding Disorder','Anticoagulants','Diabetes','GERD','Family History MH',
+    'Other Medical','Chest Pain','Palpitations','Dyspnea','Syncope','Fatigue',
+    'No Symptoms','Medications','Allergies','Smoking','Alcohol','NPO Status',
+    'Dental','Surgical History','Previous Anesthesia',
+    'BP Systolic','BP Diastolic','HR','RR','SpO2','Temperature',
+    'BMI','ASA Class','Consent','Language','Photo Count'];
   const rows = allData.map(d=>[
     d._ts ? d._ts.toISOString() : '',
-    d.name||'', d.age||'', d.gender||'', d.weight||'', d.height||'',
-    d.allergies||'', d.medications||'', d.medicalHistory||'',
-    d.anesthesiaHistory||'', d.familyHistory||'',
-    d.smoking||'', d.alcohol||'', d.consent?'Yes':'No', d.lang||''
+    d.fullName||'', d.age||'', d.sex||'', d.weight||'', d.height||'',
+    d.contact||'', d.fileNumber||'', d.assessmentDate||'',
+    d.hypertension?'Yes':'', d.cad?'Yes':'', d.heartFailure?'Yes':'',
+    d.atrialFib?'Yes':'', d.murmur?'Yes':'', d.stroke?'Yes':'',
+    d.carotidBruit?'Yes':'', d.copd?'Yes':'', d.sleepApnea?'Yes':'',
+    d.ckd?'Yes':'', d.liverDisease?'Yes':'', d.bleedingDisorder?'Yes':'',
+    d.anticoagulants?'Yes':'', d.diabetes?'Yes':'', d.gerd?'Yes':'',
+    d.familyMH?'Yes':'', d.otherMedical||'',
+    d.chestPain?'Yes':'', d.palpitations?'Yes':'', d.dyspnea?'Yes':'',
+    d.syncope?'Yes':'', d.fatigue?'Yes':'', d.noSymptoms?'Yes':'',
+    d.medications||'', d.allergies||'',
+    d.smoking||'', d.alcohol||'', d.npoStatus||'', d.dental||'',
+    d.surgicalHistory||'', d.prevAnesthesia||'',
+    d.bpSystolic||'', d.bpDiastolic||'', d.heartRate||'', d.respRate||'',
+    d.spo2||'', d.temperature||'', d.bmi||'', d.asaClass||'',
+    d.consent?'Yes':'No', d.lang||'', d.medicationPhotoCount||0
   ]);
   const csv = [headers, ...rows]
     .map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))
@@ -311,7 +356,6 @@ document.getElementById('exportBtn').addEventListener('click', ()=>{
   URL.revokeObjectURL(url);
 });
 
-// ============ Logout ============
 document.getElementById('logoutBtn').addEventListener('click', async ()=>{
   await auth.signOut();
   location.href = 'login.html';
