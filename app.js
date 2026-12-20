@@ -15,9 +15,10 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const storage = firebase.storage();
 db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
-// ---------- State ----------
+// ---------- Helpers ----------
 const $ = (id) => document.getElementById(id);
 const $$ = (sel) => document.querySelectorAll(sel);
 
@@ -39,18 +40,15 @@ function applyLang(lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
 
-  // Text nodes
   $$('[data-i18n]').forEach(el => {
     const key = el.dataset.i18n;
     if (t[key] !== undefined) el.textContent = t[key];
   });
 
-  // Active language pill
   $$('.lang-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.lang === lang);
   });
 
-  // Dynamic text dependent on language
   $('successTitle').textContent = t.success;
   $('successMsg').textContent = t.success;
   updateBMI();
@@ -92,20 +90,18 @@ function updateBMI() {
 
   descEl.textContent = t[key];
 
-  // Airway risk warning for BMI >= 35
   if (bmi >= 35) {
     warnEl.textContent = t['bmi-airway'];
     warnEl.classList.add('show');
   }
 
-  // Pop animation on value change
   valueEl.style.animation = 'none';
   void valueEl.offsetWidth;
   valueEl.style.animation = 'pop .35s ease';
 }
 
 // ============================================================
-// ASA classification (auto-estimated)
+// ASA classification
 // ============================================================
 function updateASA() {
   const t = translations[currentLang];
@@ -151,7 +147,6 @@ function updateVitalsBadges() {
 
     let status, cls;
     if (r.inverse) {
-      // SpO2 — lower is worse
       if (v < r.critLow) { status = 'vital-critical'; cls = 'danger'; }
       else if (v < r.low) { status = 'vital-low'; cls = 'warn'; }
       else { status = 'vital-normal'; cls = 'ok'; }
@@ -168,7 +163,7 @@ function updateVitalsBadges() {
 }
 
 // ============================================================
-// Progress (5 milestones)
+// Progress
 // ============================================================
 function updateProgress() {
   const items = [
@@ -199,7 +194,7 @@ function saveDraft() {
     const ind = $('autosaveIndicator');
     ind.classList.add('show');
     setTimeout(() => ind.classList.remove('show'), 1600);
-  } catch (e) { /* quota exceeded, ignore */ }
+  } catch (e) { /* quota exceeded */ }
 }
 
 function collectForm() {
@@ -229,7 +224,7 @@ function restoreDraft() {
 }
 
 // ============================================================
-// "No symptoms" ⇄ individual symptoms coordination
+// "No symptoms" ⇄ individual symptoms
 // ============================================================
 $('noSymptoms').addEventListener('change', (e) => {
   if (e.target.checked) {
@@ -261,13 +256,11 @@ $$('input[data-asa]').forEach(el => {
   el.addEventListener('change', updateASA);
 });
 
-// Word count for medications
 $('medications').addEventListener('input', () => {
   const wc = $('medications').value.trim().split(/\s+/).filter(Boolean).length;
   $('medsWordCount').textContent = wc;
 });
 
-// Global input listener for autosave + progress
 $('assessForm').addEventListener('input', () => {
   updateProgress();
   scheduleAutosave();
@@ -278,7 +271,7 @@ $('assessForm').addEventListener('change', () => {
 });
 
 // ============================================================
-// Language buttons
+// Language switching
 // ============================================================
 $('langBar').addEventListener('click', (e) => {
   const btn = e.target.closest('.lang-btn');
@@ -288,64 +281,99 @@ $('langBar').addEventListener('click', (e) => {
 });
 
 // ============================================================
-// OCR (medication photo → text) — lazy-loaded Tesseract.js
+// Medication Photos — compress, preview, upload to Storage
 // ============================================================
-let tesseractLoaded = false;
+const PHOTO_LIMIT = 4;
+const PHOTO_MAX_DIM = 1280;
+const PHOTO_QUALITY = 0.82;
+const photos = []; // { file: Blob, previewUrl: string }
 
-async function loadTesseract() {
-  if (tesseractLoaded) return;
-  await new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-  tesseractLoaded = true;
+const photoGrid = $('photoGrid');
+const photoInput = $('photoInput');
+const photoAddLabel = document.querySelector('label.photo-add');
+
+function updatePhotoAddState() {
+  const full = photos.length >= PHOTO_LIMIT;
+  photoAddLabel.classList.toggle('disabled', full);
+  photoInput.disabled = full;
 }
 
-$('ocrBtn').addEventListener('click', () => {
-  $('ocrInput').click();
-});
+photoInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
 
-$('ocrInput').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-
-  const t = translations[currentLang];
-  const btn = $('ocrBtn');
-  const icon = $('ocrIcon');
-  const label = $('ocrLabel');
-
-  btn.disabled = true;
-  icon.innerHTML = '<span class="spin"></span>';
-  label.textContent = t.ocr_processing;
-
-  try {
-    await loadTesseract();
-    const { data: { text } } = await Tesseract.recognize(file, 'eng', {
-      logger: () => {} // silence progress
-    });
-
-    const cleaned = text.replace(/\s+/g, ' ').trim();
-    if (cleaned) {
-      const medsField = $('medications');
-      medsField.value = (medsField.value ? medsField.value + '\n' : '') + cleaned;
-      medsField.dispatchEvent(new Event('input', { bubbles: true }));
-      gtag('event', 'ocr_success');
-    } else {
-      gtag('event', 'ocr_failed');
+  for (const file of files) {
+    if (photos.length >= PHOTO_LIMIT) {
+      alert(translations[currentLang]['photo-limit']);
+      break;
     }
-  } catch (err) {
-    console.error('OCR failed', err);
-    gtag('event', 'ocr_failed');
-  } finally {
-    btn.disabled = false;
-    icon.textContent = '📷';
-    label.textContent = t['scan-btn-text'];
-    $('ocrInput').value = '';
+    if (!file.type.startsWith('image/')) continue;
+
+    try {
+      const blob = await compressImage(file);
+      const url = URL.createObjectURL(blob);
+      photos.push({ file: blob, previewUrl: url });
+      renderPhotos();
+    } catch (err) {
+      console.error('Image compress failed', err);
+    }
   }
+  updatePhotoAddState();
 });
+
+function renderPhotos() {
+  photoGrid.innerHTML = '';
+  photos.forEach((p, idx) => {
+    const item = document.createElement('div');
+    item.className = 'photo-item';
+    item.innerHTML = `
+      <img src="${p.previewUrl}" alt="">
+      <button type="button" class="photo-remove" data-idx="${idx}" aria-label="Remove">✕</button>
+    `;
+    photoGrid.appendChild(item);
+  });
+}
+
+photoGrid.addEventListener('click', (e) => {
+  const btn = e.target.closest('.photo-remove');
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.idx, 10);
+  URL.revokeObjectURL(photos[idx].previewUrl);
+  photos.splice(idx, 1);
+  renderPhotos();
+  updatePhotoAddState();
+});
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, PHOTO_MAX_DIM / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas toBlob failed'));
+      }, 'image/jpeg', PHOTO_QUALITY);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image load failed')); };
+    img.src = url;
+  });
+}
+
+function clearPhotos() {
+  photos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+  photos.length = 0;
+  renderPhotos();
+  updatePhotoAddState();
+}
 
 // ============================================================
 // Print
@@ -361,7 +389,6 @@ $('assessForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const t = translations[currentLang];
 
-  // Validation
   if (!$('fullName').value.trim()) {
     alert(t['error-name']);
     $('fullName').focus();
@@ -382,7 +409,6 @@ $('assessForm').addEventListener('submit', async (e) => {
   btn.disabled = true;
   label.innerHTML = '<span class="spinner"></span> ' + t['status-submitting'];
 
-  // Collect data
   const data = collectForm();
   data.lang = currentLang;
   data.bmi = parseFloat($('bmiValue').textContent) || null;
@@ -392,27 +418,43 @@ $('assessForm').addEventListener('submit', async (e) => {
   data.pageUrl = location.href;
 
   try {
-    await db.collection('assessments').add(data);
+    // 1) Create the assessment doc
+    const docRef = await db.collection('assessments').add(data);
 
-    // GA4 conversion
+    // 2) Upload photos if any
+    if (photos.length > 0) {
+      const uploads = photos.map(async (p, idx) => {
+        const path = `assessments/${docRef.id}/med-${idx + 1}.jpg`;
+        const ref = storage.ref(path);
+        await ref.put(p.file, { contentType: 'image/jpeg' });
+        return ref.getDownloadURL();
+      });
+      const urls = await Promise.all(uploads);
+
+      await docRef.update({
+        medicationPhotos: urls,
+        medicationPhotoCount: urls.length
+      });
+    }
+
+    // 3) GA4 conversion
     gtag('event', 'assessment_submitted', {
       language: currentLang,
-      asa_class: data.asaClass
+      asa_class: data.asaClass,
+      photo_count: photos.length
     });
 
-    // Clear draft
     localStorage.removeItem(STORAGE_DRAFT);
+    clearPhotos();
 
-    // Show success
+    // 4) Success overlay
     $('successOverlay').classList.add('show');
-    // Re-trigger checkmark animation
     $$('.check circle, .check path').forEach(el => {
       el.style.animation = 'none';
       void el.offsetWidth;
       el.style.animation = '';
     });
 
-    // Auto-close for kiosk flow (2.5 s)
     setTimeout(() => {
       $('successOverlay').classList.remove('show');
       resetForNextPatient();
@@ -430,7 +472,7 @@ $('assessForm').addEventListener('submit', async (e) => {
 function resetForNextPatient() {
   $('assessForm').reset();
   $('medsWordCount').textContent = '0';
-  // Keep language and assessment date
+  clearPhotos();
   $('assessmentDate').valueAsDate = new Date();
   updateBMI();
   updateASA();
@@ -450,7 +492,6 @@ updateASA();
 updateVitalsBadges();
 updateProgress();
 
-// Track form start (first interaction)
 let formStarted = false;
 $('assessForm').addEventListener('focusin', () => {
   if (!formStarted) {
