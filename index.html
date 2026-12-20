@@ -27,7 +27,7 @@
 </head>
 <body>
 
-<!-- ============ LANGUAGE BAR ============ -->
+<!-- ================= LANGUAGE BAR ================= -->
 <nav class="lang-bar" aria-label="Language">
   <div class="lang-scroll" id="langBar">
     <button class="lang-btn" data-lang="ar">العربية</button>
@@ -42,266 +42,299 @@
   </div>
 </nav>
 
-<div class="wrap">
+<div class="page">
+  <div class="page-inner">
 
-  <!-- ============ HERO ============ -->
-  <header class="hero">
-    <div class="hero-icon">🩺</div>
-    <h1 data-i18n="header-title"></h1>
-    <p data-i18n="header-tagline"></p>
-  </header>
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <div class="hero-icon">🩺</div>
+      <h1 data-i18n="header-title"></h1>
+      <p data-i18n="header-tagline"></p>
+    </header>
 
-  <!-- ============ PROGRESS ============ -->
-  <div class="progress-wrap">
-    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-    <div class="progress-meta">
-      <span id="progressPercent">0%</span>
-      <span id="autosaveIndicator" class="autosave" data-i18n="autosave-text"></span>
+    <!-- ================= PROGRESS CARD ================= -->
+    <div class="progress-card">
+      <div class="progress-top">
+        <span class="progress-label" data-i18n="progress-label">Progress</span>
+        <span class="progress-percent" id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
     </div>
-  </div>
 
-  <form id="assessForm" novalidate>
+    <form id="assessForm" novalidate>
 
-    <!-- ============ DEMOGRAPHICS ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">👤</div><h2 data-i18n="demographics-title"></h2></div>
-      <div class="grid-2">
+      <!-- ================= CARD 1: DEMOGRAPHICS ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">1</div>
+          <h2 data-i18n="demographics-title"></h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fullName" data-i18n="label-fullName"></label>
+            <input id="fullName" name="fullName" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="age" data-i18n="label-age"></label>
+            <input id="age" name="age" type="number" min="0" max="130" required>
+          </div>
+          <div class="field">
+            <label for="sex" data-i18n="label-sex"></label>
+            <select id="sex" name="sex">
+              <option value="" data-i18n="sex-option-none"></option>
+              <option value="male" data-i18n="sex-option-male"></option>
+              <option value="female" data-i18n="sex-option-female"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="contact" data-i18n="label-contact"></label>
+            <input id="contact" name="contact" type="tel" autocomplete="tel">
+          </div>
+          <div class="field">
+            <label for="weight" data-i18n="label-weight"></label>
+            <input id="weight" name="weight" type="number" min="0" max="400" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="height" data-i18n="label-height"></label>
+            <input id="height" name="height" type="number" min="0" max="300" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="fileNumber" data-i18n="label-fileNumber"></label>
+            <input id="fileNumber" name="fileNumber" type="text">
+          </div>
+          <div class="field">
+            <label for="assessmentDate" data-i18n="label-assessmentDate"></label>
+            <input id="assessmentDate" name="assessmentDate" type="date">
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CARD 2: MEDICAL HISTORY ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">2</div>
+          <h2 data-i18n="medical-title"></h2>
+        </div>
+
+        <div class="sub-title" data-i18n="cardiac-title"></div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="hypertension" data-asa="mild"><span class="chip-text" data-i18n="label-hypertension"></span></label>
+          <label class="chip"><input type="checkbox" name="cad" data-asa="moderate"><span class="chip-text" data-i18n="label-cad"></span></label>
+          <label class="chip"><input type="checkbox" name="heartFailure" data-asa="severe"><span class="chip-text" data-i18n="label-heartFailure"></span></label>
+          <label class="chip"><input type="checkbox" name="atrialFib" data-asa="moderate"><span class="chip-text" data-i18n="label-atrialFib"></span></label>
+          <label class="chip"><input type="checkbox" name="murmur" data-asa="mild"><span class="chip-text" data-i18n="label-murmur"></span></label>
+        </div>
+
+        <div class="sub-title" data-i18n="neuro-title"></div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="stroke" data-asa="severe"><span class="chip-text" data-i18n="label-stroke"></span></label>
+          <label class="chip"><input type="checkbox" name="carotidBruit" data-asa="moderate"><span class="chip-text" data-i18n="label-carotidBruit"></span></label>
+        </div>
+
+        <div class="sub-title" data-i18n="respiratory-title"></div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="copd" data-asa="moderate"><span class="chip-text" data-i18n="label-copd"></span></label>
+          <label class="chip"><input type="checkbox" name="sleepApnea" data-asa="mild"><span class="chip-text" data-i18n="label-sleepApnea"></span></label>
+        </div>
+
+        <div class="sub-title" data-i18n="renal-title"></div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="ckd" data-asa="severe"><span class="chip-text" data-i18n="label-ckd"></span></label>
+          <label class="chip"><input type="checkbox" name="liverDisease" data-asa="mild"><span class="chip-text" data-i18n="label-liverDisease"></span></label>
+          <label class="chip"><input type="checkbox" name="bleedingDisorder" data-asa="severe"><span class="chip-text" data-i18n="label-bleedingDisorder"></span></label>
+          <label class="chip"><input type="checkbox" name="anticoagulants" data-asa="moderate"><span class="chip-text" data-i18n="label-anticoagulants"></span></label>
+        </div>
+
+        <div class="sub-title" data-i18n="metabolic-title"></div>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="diabetes" data-asa="mild"><span class="chip-text" data-i18n="label-diabetes"></span></label>
+          <label class="chip"><input type="checkbox" name="gerd" data-asa="mild"><span class="chip-text" data-i18n="label-gerd"></span></label>
+          <label class="chip"><input type="checkbox" name="familyMH" data-asa="mild"><span class="chip-text" data-i18n="label-familyMH"></span></label>
+        </div>
+
         <div class="field">
-          <label for="fullName" data-i18n="label-fullName"></label>
-          <input id="fullName" name="fullName" type="text" autocomplete="name" required>
+          <label for="otherMedical" data-i18n="label-otherMedical"></label>
+          <textarea id="otherMedical" name="otherMedical" rows="2"></textarea>
+        </div>
+      </section>
+
+      <!-- ================= CARD 3: SYMPTOMS ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">3</div>
+          <h2 data-i18n="symptoms-title"></h2>
+        </div>
+
+        <div class="chips symptoms">
+          <label class="chip special"><input type="checkbox" name="noSymptoms" id="noSymptoms"><span class="chip-text" data-i18n="label-noSymptoms"></span></label>
+          <label class="chip"><input type="checkbox" name="chestPain" class="symptom"><span class="chip-text" data-i18n="label-chestPain"></span></label>
+          <label class="chip"><input type="checkbox" name="palpitations" class="symptom"><span class="chip-text" data-i18n="label-palpitations"></span></label>
+          <label class="chip"><input type="checkbox" name="dyspnea" class="symptom"><span class="chip-text" data-i18n="label-dyspnea"></span></label>
+          <label class="chip"><input type="checkbox" name="syncope" class="symptom"><span class="chip-text" data-i18n="label-syncope"></span></label>
+          <label class="chip"><input type="checkbox" name="fatigue" class="symptom"><span class="chip-text" data-i18n="label-fatigue"></span></label>
+        </div>
+      </section>
+
+      <!-- ================= CARD 4: MEDICATIONS & PHOTOS ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">4</div>
+          <h2 data-i18n="meds-title"></h2>
+        </div>
+
+        <div class="field meds-wrap">
+          <label for="medications" data-i18n="label-medications"></label>
+          <textarea id="medications" name="medications" rows="3"></textarea>
+          <span class="word-count"><span id="medsWordCount">0</span> <span data-i18n="meds-word-count-label"></span></span>
+        </div>
+
+        <div class="field">
+          <label data-i18n="label-medPhotos"></label>
+          <div class="photo-grid" id="photoGrid"></div>
+          <label class="photo-add" for="photoInput">
+            <span class="photo-add-icon">📷</span>
+            <span data-i18n="scan-btn-text"></span>
+          </label>
+          <input type="file" id="photoInput" accept="image/*" capture="environment" multiple hidden>
+          <div class="photo-hint" data-i18n="medPhotosHint"></div>
+        </div>
+
+        <div class="field">
+          <label for="allergies" data-i18n="label-allergies"></label>
+          <textarea id="allergies" name="allergies" rows="2"></textarea>
+        </div>
+      </section>
+
+      <!-- ================= CARD 5: ADDITIONAL INFO ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">5</div>
+          <h2 data-i18n="additional-title"></h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="smoking" data-i18n="label-smoking"></label>
+            <select id="smoking" name="smoking">
+              <option value="never" data-i18n="smoking-never"></option>
+              <option value="former" data-i18n="smoking-former"></option>
+              <option value="current" data-i18n="smoking-current"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="alcohol" data-i18n="label-alcohol"></label>
+            <select id="alcohol" name="alcohol">
+              <option value="none" data-i18n="alcohol-none"></option>
+              <option value="moderate" data-i18n="alcohol-moderate"></option>
+              <option value="heavy" data-i18n="alcohol-heavy"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="npoStatus" data-i18n="label-npoStatus"></label>
+            <select id="npoStatus" name="npoStatus">
+              <option value="unknown" data-i18n="npo-unknown"></option>
+              <option value="yes" data-i18n="npo-yes"></option>
+              <option value="no" data-i18n="npo-no"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dental" data-i18n="label-dental"></label>
+            <input id="dental" name="dental" type="text">
+          </div>
         </div>
         <div class="field">
-          <label for="age" data-i18n="label-age"></label>
-          <input id="age" name="age" type="number" min="0" max="130" required>
+          <label for="surgicalHistory" data-i18n="label-surgicalHistory"></label>
+          <textarea id="surgicalHistory" name="surgicalHistory" rows="2"></textarea>
         </div>
         <div class="field">
-          <label for="sex" data-i18n="label-sex"></label>
-          <select id="sex" name="sex">
-            <option value="" data-i18n="sex-option-none"></option>
-            <option value="male" data-i18n="sex-option-male"></option>
-            <option value="female" data-i18n="sex-option-female"></option>
-          </select>
+          <label for="prevAnesthesia" data-i18n="label-prevAnesthesia"></label>
+          <textarea id="prevAnesthesia" name="prevAnesthesia" rows="2"></textarea>
         </div>
-        <div class="field">
-          <label for="contact" data-i18n="label-contact"></label>
-          <input id="contact" name="contact" type="tel" autocomplete="tel">
+      </section>
+
+      <!-- ================= CARD 6: VITAL SIGNS ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">6</div>
+          <h2 data-i18n="vitals-title"></h2>
         </div>
-        <div class="field">
-          <label for="weight" data-i18n="label-weight"></label>
-          <input id="weight" name="weight" type="number" min="0" max="400" inputmode="numeric">
+
+        <div class="vitals">
+          <div class="vital">
+            <label for="bpSystolic" data-i18n="label-bpSystolic"></label>
+            <div class="vital-row"><input id="bpSystolic" name="bpSystolic" type="number" min="0" max="300" inputmode="numeric"><span class="vital-badge" id="bpSystolicBadge"></span></div>
+          </div>
+          <div class="vital">
+            <label for="bpDiastolic" data-i18n="label-bpDiastolic"></label>
+            <div class="vital-row"><input id="bpDiastolic" name="bpDiastolic" type="number" min="0" max="200" inputmode="numeric"><span class="vital-badge" id="bpDiastolicBadge"></span></div>
+          </div>
+          <div class="vital">
+            <label for="heartRate" data-i18n="label-heartRate"></label>
+            <div class="vital-row"><input id="heartRate" name="heartRate" type="number" min="0" max="300" inputmode="numeric"><span class="vital-badge" id="heartRateBadge"></span></div>
+          </div>
+          <div class="vital">
+            <label for="respRate" data-i18n="label-respRate"></label>
+            <div class="vital-row"><input id="respRate" name="respRate" type="number" min="0" max="80" inputmode="numeric"><span class="vital-badge" id="respRateBadge"></span></div>
+          </div>
+          <div class="vital">
+            <label for="spo2" data-i18n="label-spo2"></label>
+            <div class="vital-row"><input id="spo2" name="spo2" type="number" min="0" max="100" inputmode="numeric"><span class="vital-badge" id="spo2Badge"></span></div>
+          </div>
+          <div class="vital">
+            <label for="temperature" data-i18n="label-temperature"></label>
+            <div class="vital-row"><input id="temperature" name="temperature" type="number" step="0.1" min="30" max="45" inputmode="decimal"><span class="vital-badge" id="temperatureBadge"></span></div>
+          </div>
         </div>
-        <div class="field">
-          <label for="height" data-i18n="label-height"></label>
-          <input id="height" name="height" type="number" min="0" max="300" inputmode="numeric">
+      </section>
+
+      <!-- ================= CARD 7: SUMMARY + CONSENT ================= -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-num">7</div>
+          <h2 data-i18n="summary-title">Summary &amp; Consent</h2>
         </div>
-        <div class="field">
-          <label for="fileNumber" data-i18n="label-fileNumber"></label>
-          <input id="fileNumber" name="fileNumber" type="text">
+
+        <div class="summary">
+          <div class="summary-card">
+            <div class="label" data-i18n="bmi-label"></div>
+            <div class="value" id="bmiValue">—</div>
+            <div class="desc" id="bmiDesc"></div>
+            <div class="warn-line" id="bmiWarn"></div>
+          </div>
+          <div class="summary-card">
+            <div class="label" data-i18n="asa-label"></div>
+            <div class="value" id="asaValue">ASA 1</div>
+            <div class="desc" id="asaDesc"></div>
+          </div>
         </div>
-        <div class="field">
-          <label for="assessmentDate" data-i18n="label-assessmentDate"></label>
-          <input id="assessmentDate" name="assessmentDate" type="date">
-        </div>
-      </div>
-    </section>
 
-    <!-- ============ MEDICAL HISTORY ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">🏥</div><h2 data-i18n="medical-title"></h2></div>
-
-      <div class="sub-head" data-i18n="cardiac-title"></div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="hypertension" data-asa="mild"><span class="chip-text" data-i18n="label-hypertension"></span></label>
-        <label class="chip"><input type="checkbox" name="cad" data-asa="moderate"><span class="chip-text" data-i18n="label-cad"></span></label>
-        <label class="chip"><input type="checkbox" name="heartFailure" data-asa="severe"><span class="chip-text" data-i18n="label-heartFailure"></span></label>
-        <label class="chip"><input type="checkbox" name="atrialFib" data-asa="moderate"><span class="chip-text" data-i18n="label-atrialFib"></span></label>
-        <label class="chip"><input type="checkbox" name="murmur" data-asa="mild"><span class="chip-text" data-i18n="label-murmur"></span></label>
-      </div>
-
-      <div class="sub-head" data-i18n="neuro-title"></div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="stroke" data-asa="severe"><span class="chip-text" data-i18n="label-stroke"></span></label>
-        <label class="chip"><input type="checkbox" name="carotidBruit" data-asa="moderate"><span class="chip-text" data-i18n="label-carotidBruit"></span></label>
-      </div>
-
-      <div class="sub-head" data-i18n="respiratory-title"></div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="copd" data-asa="moderate"><span class="chip-text" data-i18n="label-copd"></span></label>
-        <label class="chip"><input type="checkbox" name="sleepApnea" data-asa="mild"><span class="chip-text" data-i18n="label-sleepApnea"></span></label>
-      </div>
-
-      <div class="sub-head" data-i18n="renal-title"></div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="ckd" data-asa="severe"><span class="chip-text" data-i18n="label-ckd"></span></label>
-        <label class="chip"><input type="checkbox" name="liverDisease" data-asa="mild"><span class="chip-text" data-i18n="label-liverDisease"></span></label>
-        <label class="chip"><input type="checkbox" name="bleedingDisorder" data-asa="severe"><span class="chip-text" data-i18n="label-bleedingDisorder"></span></label>
-        <label class="chip"><input type="checkbox" name="anticoagulants" data-asa="moderate"><span class="chip-text" data-i18n="label-anticoagulants"></span></label>
-      </div>
-
-      <div class="sub-head" data-i18n="metabolic-title"></div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="diabetes" data-asa="mild"><span class="chip-text" data-i18n="label-diabetes"></span></label>
-        <label class="chip"><input type="checkbox" name="gerd" data-asa="mild"><span class="chip-text" data-i18n="label-gerd"></span></label>
-        <label class="chip"><input type="checkbox" name="familyMH" data-asa="mild"><span class="chip-text" data-i18n="label-familyMH"></span></label>
-      </div>
-
-      <div class="field">
-        <label for="otherMedical" data-i18n="label-otherMedical"></label>
-        <textarea id="otherMedical" name="otherMedical" rows="2"></textarea>
-      </div>
-    </section>
-
-    <!-- ============ SYMPTOMS ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">💓</div><h2 data-i18n="symptoms-title"></h2></div>
-      <div class="chips symptoms">
-        <label class="chip special"><input type="checkbox" name="noSymptoms" id="noSymptoms"><span class="chip-text" data-i18n="label-noSymptoms"></span></label>
-        <label class="chip"><input type="checkbox" name="chestPain" class="symptom"><span class="chip-text" data-i18n="label-chestPain"></span></label>
-        <label class="chip"><input type="checkbox" name="palpitations" class="symptom"><span class="chip-text" data-i18n="label-palpitations"></span></label>
-        <label class="chip"><input type="checkbox" name="dyspnea" class="symptom"><span class="chip-text" data-i18n="label-dyspnea"></span></label>
-        <label class="chip"><input type="checkbox" name="syncope" class="symptom"><span class="chip-text" data-i18n="label-syncope"></span></label>
-        <label class="chip"><input type="checkbox" name="fatigue" class="symptom"><span class="chip-text" data-i18n="label-fatigue"></span></label>
-      </div>
-    </section>
-
-    <!-- ============ MEDICATIONS ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">💊</div><h2 data-i18n="meds-title"></h2></div>
-
-      <div class="field meds-wrap">
-        <label for="medications" data-i18n="label-medications"></label>
-        <textarea id="medications" name="medications" rows="3"></textarea>
-        <span class="word-count"><span id="medsWordCount">0</span> <span data-i18n="meds-word-count-label"></span></span>
-      </div>
-
-      <div class="field">
-        <label data-i18n="label-medPhotos"></label>
-        <div class="photo-grid" id="photoGrid"></div>
-        <label class="photo-add" for="photoInput">
-          <span class="photo-add-icon">📷</span>
-          <span data-i18n="scan-btn-text"></span>
+        <label class="consent" for="consent">
+          <input id="consent" type="checkbox" name="consent" required>
+          <span data-i18n="consent-text"></span>
         </label>
-        <input type="file" id="photoInput" accept="image/*" capture="environment" multiple hidden>
-        <div class="photo-hint" data-i18n="medPhotosHint"></div>
-      </div>
+      </section>
 
-      <div class="field">
-        <label for="allergies" data-i18n="label-allergies"></label>
-        <textarea id="allergies" name="allergies" rows="2"></textarea>
-      </div>
-    </section>
-
-    <!-- ============ ADDITIONAL INFO ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">📋</div><h2 data-i18n="additional-title"></h2></div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="smoking" data-i18n="label-smoking"></label>
-          <select id="smoking" name="smoking">
-            <option value="never" data-i18n="smoking-never"></option>
-            <option value="former" data-i18n="smoking-former"></option>
-            <option value="current" data-i18n="smoking-current"></option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="alcohol" data-i18n="label-alcohol"></label>
-          <select id="alcohol" name="alcohol">
-            <option value="none" data-i18n="alcohol-none"></option>
-            <option value="moderate" data-i18n="alcohol-moderate"></option>
-            <option value="heavy" data-i18n="alcohol-heavy"></option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="npoStatus" data-i18n="label-npoStatus"></label>
-          <select id="npoStatus" name="npoStatus">
-            <option value="unknown" data-i18n="npo-unknown"></option>
-            <option value="yes" data-i18n="npo-yes"></option>
-            <option value="no" data-i18n="npo-no"></option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="dental" data-i18n="label-dental"></label>
-          <input id="dental" name="dental" type="text">
-        </div>
-      </div>
-      <div class="field">
-        <label for="surgicalHistory" data-i18n="label-surgicalHistory"></label>
-        <textarea id="surgicalHistory" name="surgicalHistory" rows="2"></textarea>
-      </div>
-      <div class="field">
-        <label for="prevAnesthesia" data-i18n="label-prevAnesthesia"></label>
-        <textarea id="prevAnesthesia" name="prevAnesthesia" rows="2"></textarea>
-      </div>
-    </section>
-
-    <!-- ============ VITAL SIGNS ============ -->
-    <section class="section">
-      <div class="sec-head"><div class="ico">💉</div><h2 data-i18n="vitals-title"></h2></div>
-      <div class="vitals">
-        <div class="vital">
-          <label for="bpSystolic" data-i18n="label-bpSystolic"></label>
-          <div class="vital-row"><input id="bpSystolic" name="bpSystolic" type="number" min="0" max="300" inputmode="numeric"><span class="vital-badge" id="bpSystolicBadge"></span></div>
-        </div>
-        <div class="vital">
-          <label for="bpDiastolic" data-i18n="label-bpDiastolic"></label>
-          <div class="vital-row"><input id="bpDiastolic" name="bpDiastolic" type="number" min="0" max="200" inputmode="numeric"><span class="vital-badge" id="bpDiastolicBadge"></span></div>
-        </div>
-        <div class="vital">
-          <label for="heartRate" data-i18n="label-heartRate"></label>
-          <div class="vital-row"><input id="heartRate" name="heartRate" type="number" min="0" max="300" inputmode="numeric"><span class="vital-badge" id="heartRateBadge"></span></div>
-        </div>
-        <div class="vital">
-          <label for="respRate" data-i18n="label-respRate"></label>
-          <div class="vital-row"><input id="respRate" name="respRate" type="number" min="0" max="80" inputmode="numeric"><span class="vital-badge" id="respRateBadge"></span></div>
-        </div>
-        <div class="vital">
-          <label for="spo2" data-i18n="label-spo2"></label>
-          <div class="vital-row"><input id="spo2" name="spo2" type="number" min="0" max="100" inputmode="numeric"><span class="vital-badge" id="spo2Badge"></span></div>
-        </div>
-        <div class="vital">
-          <label for="temperature" data-i18n="label-temperature"></label>
-          <div class="vital-row"><input id="temperature" name="temperature" type="number" step="0.1" min="30" max="45" inputmode="decimal"><span class="vital-badge" id="temperatureBadge"></span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ SUMMARY ============ -->
-    <section class="section">
-      <div class="summary">
-        <div class="summary-card">
-          <div class="label" data-i18n="bmi-label"></div>
-          <div class="value" id="bmiValue">—</div>
-          <div class="desc" id="bmiDesc"></div>
-          <div class="warn-line" id="bmiWarn"></div>
-        </div>
-        <div class="summary-card">
-          <div class="label" data-i18n="asa-label"></div>
-          <div class="value" id="asaValue">ASA 1</div>
-          <div class="desc" id="asaDesc"></div>
-        </div>
-      </div>
-
-      <label class="consent" for="consent">
-        <input id="consent" type="checkbox" name="consent" required>
-        <span data-i18n="consent-text"></span>
-      </label>
-    </section>
-
-  </form>
+    </form>
+  </div>
 </div>
 
-<!-- ============ FIXED BOTTOM BAR ============ -->
+<!-- ================= FIXED BOTTOM BAR ================= -->
 <div class="bottom-bar">
-  <button type="button" class="btn btn-ghost print-btn" id="printBtn">
-    <span>🖨</span><span data-i18n="print-btn-text"></span>
-  </button>
-  <button type="submit" form="assessForm" class="btn btn-primary" id="submitBtn">
-    <span id="submitLabel" data-i18n="submit-btn"></span>
-  </button>
+  <div class="bottom-bar-inner">
+    <button type="button" class="btn btn-ghost print-btn" id="printBtn">
+      <span>🖨</span><span data-i18n="print-btn-text"></span>
+    </button>
+    <button type="submit" form="assessForm" class="btn btn-primary" id="submitBtn">
+      <span id="submitLabel" data-i18n="submit-btn"></span>
+    </button>
+  </div>
 </div>
 
-<!-- ============ SUCCESS OVERLAY ============ -->
+<!-- ================= AUTOSAVE TOAST ================= -->
+<span id="autosaveIndicator" class="autosave" data-i18n="autosave-text"></span>
+
+<!-- ================= SUCCESS OVERLAY ================= -->
 <div class="success-overlay" id="successOverlay" role="dialog" aria-modal="true">
   <div class="success-card">
     <svg class="check" viewBox="0 0 52 52" aria-hidden="true">
