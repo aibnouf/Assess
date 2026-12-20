@@ -84,3 +84,44 @@ export const CONFIG = {
   },
 
 };
+
+// ============================================================
+// GA4 bootstrap — injects the gtag snippet with CONFIG.ga4.measurementId
+// Call once per page (via a small inline script in <head>).
+// ============================================================
+export function bootAnalytics() {
+  if (!CONFIG.ga4.enabled || !CONFIG.ga4.measurementId) return;
+  const id = CONFIG.ga4.measurementId;
+
+  // gtag global
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+
+  // Load the gtag library
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+  document.head.appendChild(s);
+}
+
+// ============================================================
+// Firebase bootstrap helper
+// Returns { app, db, storage, auth } using CONFIG.firebase
+// (Firebase compat SDK must already be loaded via <script> tag)
+// ============================================================
+export function bootFirebase({ withAuth = false, withFirestore = false, withStorage = false } = {}) {
+  if (!window.firebase) {
+    throw new Error('Firebase SDK not loaded. Include the compat scripts in HTML.');
+  }
+  const app = window.firebase.apps?.length
+    ? window.firebase.app()
+    : window.firebase.initializeApp(CONFIG.firebase);
+
+  const out = { app };
+  if (withFirestore) out.db = window.firebase.firestore();
+  if (withStorage)   out.storage = window.firebase.storage();
+  if (withAuth)      out.auth = window.firebase.auth();
+  return out;
+};
