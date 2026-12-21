@@ -4,38 +4,117 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
-<title>Pre-Anesthetic Screening</title>
 
-<!-- Google Fonts -->
+<!-- ================= SEO ================= -->
+<title>تقييم ما قبل التخدير | Pre-Anesthesia Assessment — Ibnouf Clinic</title>
+<meta name="description" content="استمارة تقييم ما قبل التخدير متعددة اللغات (العربية، الإنجليزية، الأردية، الهندية، البنغالية، النيبالية، الفرنسية، الإسبانية، الإندونيسية) لتقليل وقت الانتظار في العيادة. Pre-anesthetic preoperative patient screening form in 9 languages.">
+<meta name="keywords" content="تقييم ما قبل التخدير, استمارة التخدير, تقييم قبل العملية, عيادة ابن عوف, Pre-anesthesia assessment, preoperative screening, pre-anesthetic evaluation, anesthesiology clinic, Ibnouf Clinic, assess.ibnouf.me">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ibnouf Clinic">
+<meta name="application-name" content="Ibnouf Pre-Anesthesia Assessment">
+<link rel="canonical" href="https://assess.ibnouf.me/">
+
+<!-- Language alternates -->
+<link rel="alternate" hreflang="ar" href="https://assess.ibnouf.me/?lang=ar">
+<link rel="alternate" hreflang="en" href="https://assess.ibnouf.me/?lang=en">
+<link rel="alternate" hreflang="ur" href="https://assess.ibnouf.me/?lang=ur">
+<link rel="alternate" hreflang="hi" href="https://assess.ibnouf.me/?lang=hi">
+<link rel="alternate" hreflang="bn" href="https://assess.ibnouf.me/?lang=bn">
+<link rel="alternate" hreflang="ne" href="https://assess.ibnouf.me/?lang=ne">
+<link rel="alternate" hreflang="fr" href="https://assess.ibnouf.me/?lang=fr">
+<link rel="alternate" hreflang="es" href="https://assess.ibnouf.me/?lang=es">
+<link rel="alternate" hreflang="id" href="https://assess.ibnouf.me/?lang=id">
+<link rel="alternate" hreflang="x-default" href="https://assess.ibnouf.me/">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ibnouf Clinic">
+<meta property="og:title" content="تقييم ما قبل التخدير | Pre-Anesthesia Assessment">
+<meta property="og:description" content="Multilingual pre-anesthetic screening form to reduce clinic waiting time. 9 languages supported.">
+<meta property="og:url" content="https://assess.ibnouf.me/">
+<meta property="og:image" content="https://assess.ibnouf.me/favicon.svg">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Pre-Anesthesia Assessment — Ibnouf Clinic">
+<meta name="twitter:description" content="Fast, multilingual pre-anesthetic screening form.">
+<meta name="twitter:image" content="https://assess.ibnouf.me/favicon.svg">
+
+<!-- Favicon -->
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='100%25' stop-color='%230f766e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 17v15a11 11 0 0 0 22 0V17' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='3.2' fill='%23fff'/%3E%3Ccircle cx='42' cy='15' r='3.2' fill='%23fff'/%3E%3Cpath d='M31 43v5a8 8 0 0 0 15.5 2.5' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='47' r='4' fill='%23fff'/%3E%3C/svg%3E">
+
+<!-- Structured data for Search Engines / IONOS SEO -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MedicalWebPage",
+  "name": "Pre-Anesthesia Assessment — Ibnouf Clinic",
+  "alternateName": "تقييم ما قبل التخدير",
+  "url": "https://assess.ibnouf.me/",
+  "description": "Multilingual pre-anesthetic patient screening form (Arabic, English, Urdu, Hindi, Bengali, Nepali, French, Spanish, Indonesian).",
+  "inLanguage": ["ar", "en", "ur", "hi", "bn", "ne", "fr", "es", "id"],
+  "about": {
+    "@type": "MedicalSpecialty",
+    "name": "Anesthesiology"
+  },
+  "publisher": {
+    "@type": "MedicalClinic",
+    "name": "Ibnouf Clinic",
+    "url": "https://assess.ibnouf.me/"
+  }
+}
+</script>
+
+<!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 
-<!-- Firebase SDKs (compat, attaches to window) -->
+<!-- Firebase SDKs (compat) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
-<!-- Boot GA4 from config.js (module script, runs before app code) -->
+<!-- Boot GA4 from config.js -->
 <script type="module">
   import { bootAnalytics } from './config.js';
   bootAnalytics();
 </script>
-  
-<!-- ================= LANGUAGE BAR ================= -->
-<nav class="lang-bar" aria-label="Language">
-  <div class="lang-scroll" id="langBar">
-    <button class="lang-btn" data-lang="ar">العربية</button>
-    <button class="lang-btn" data-lang="en">English</button>
-    <button class="lang-btn" data-lang="ur">اردو</button>
-    <button class="lang-btn" data-lang="hi">हिन्दी</button>
-    <button class="lang-btn" data-lang="bn">বাংলা</button>
-    <button class="lang-btn" data-lang="ne">नेपाली</button>
-    <button class="lang-btn" data-lang="fr">Français</button>
-    <button class="lang-btn" data-lang="es">Español</button>
-    <button class="lang-btn" data-lang="id">Indonesia</button>
+</head>
+<body>
+
+<!-- ================= FIXED TOP DOCK (Language + Progress always visible) ================= -->
+<header class="top-dock" id="topDock">
+  <div class="top-dock-inner">
+
+    <nav class="lang-bar" aria-label="Language">
+      <div class="lang-scroll" id="langBar">
+        <button class="lang-btn" data-lang="ar">العربية</button>
+        <button class="lang-btn" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="ur">اردو</button>
+        <button class="lang-btn" data-lang="hi">हिन्दी</button>
+        <button class="lang-btn" data-lang="bn">বাংলা</button>
+        <button class="lang-btn" data-lang="ne">नेपाली</button>
+        <button class="lang-btn" data-lang="fr">Français</button>
+        <button class="lang-btn" data-lang="es">Español</button>
+        <button class="lang-btn" data-lang="id">Indonesia</button>
+      </div>
+    </nav>
+
+    <div class="progress-card">
+      <div class="progress-top">
+        <span class="progress-label" data-i18n="progress-label">Progress</span>
+        <span class="progress-percent" id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
   </div>
-</nav>
+</header>
 
 <div class="page">
   <div class="page-inner">
@@ -46,15 +125,6 @@
       <h1 data-i18n="header-title"></h1>
       <p data-i18n="header-tagline"></p>
     </header>
-
-    <!-- ================= PROGRESS CARD ================= -->
-    <div class="progress-card">
-      <div class="progress-top">
-        <span class="progress-label" data-i18n="progress-label">Progress</span>
-        <span class="progress-percent" id="progressPercent">0%</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-    </div>
 
     <form id="assessForm" novalidate>
 
@@ -105,50 +175,80 @@
         </div>
       </section>
 
-      <!-- ================= CARD 2: MEDICAL HISTORY ================= -->
+      <!-- ================= CARD 2: MEDICAL HISTORY (GROUPED) ================= -->
       <section class="card">
         <div class="card-head">
           <div class="card-num">2</div>
           <h2 data-i18n="medical-title"></h2>
         </div>
 
-        <div class="sub-title" data-i18n="cardiac-title"></div>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="hypertension" data-asa="mild"><span class="chip-text" data-i18n="label-hypertension"></span></label>
-          <label class="chip"><input type="checkbox" name="cad" data-asa="moderate"><span class="chip-text" data-i18n="label-cad"></span></label>
-          <label class="chip"><input type="checkbox" name="heartFailure" data-asa="severe"><span class="chip-text" data-i18n="label-heartFailure"></span></label>
-          <label class="chip"><input type="checkbox" name="atrialFib" data-asa="moderate"><span class="chip-text" data-i18n="label-atrialFib"></span></label>
-          <label class="chip"><input type="checkbox" name="murmur" data-asa="mild"><span class="chip-text" data-i18n="label-murmur"></span></label>
+        <!-- Cardiac -->
+        <div class="med-group med-cardiac">
+          <div class="med-group-head">
+            <span class="med-dot"></span>
+            <h3 class="sub-title" data-i18n="cardiac-title"></h3>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="hypertension" data-asa="mild"><span class="chip-text" data-i18n="label-hypertension"></span></label>
+            <label class="chip"><input type="checkbox" name="cad" data-asa="moderate"><span class="chip-text" data-i18n="label-cad"></span></label>
+            <label class="chip"><input type="checkbox" name="heartFailure" data-asa="severe"><span class="chip-text" data-i18n="label-heartFailure"></span></label>
+            <label class="chip"><input type="checkbox" name="atrialFib" data-asa="moderate"><span class="chip-text" data-i18n="label-atrialFib"></span></label>
+            <label class="chip"><input type="checkbox" name="murmur" data-asa="mild"><span class="chip-text" data-i18n="label-murmur"></span></label>
+          </div>
         </div>
 
-        <div class="sub-title" data-i18n="neuro-title"></div>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="stroke" data-asa="severe"><span class="chip-text" data-i18n="label-stroke"></span></label>
-          <label class="chip"><input type="checkbox" name="carotidBruit" data-asa="moderate"><span class="chip-text" data-i18n="label-carotidBruit"></span></label>
+        <!-- Neurological -->
+        <div class="med-group med-neuro">
+          <div class="med-group-head">
+            <span class="med-dot"></span>
+            <h3 class="sub-title" data-i18n="neuro-title"></h3>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="stroke" data-asa="severe"><span class="chip-text" data-i18n="label-stroke"></span></label>
+            <label class="chip"><input type="checkbox" name="carotidBruit" data-asa="moderate"><span class="chip-text" data-i18n="label-carotidBruit"></span></label>
+          </div>
         </div>
 
-        <div class="sub-title" data-i18n="respiratory-title"></div>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="copd" data-asa="moderate"><span class="chip-text" data-i18n="label-copd"></span></label>
-          <label class="chip"><input type="checkbox" name="sleepApnea" data-asa="mild"><span class="chip-text" data-i18n="label-sleepApnea"></span></label>
+        <!-- Respiratory -->
+        <div class="med-group med-resp">
+          <div class="med-group-head">
+            <span class="med-dot"></span>
+            <h3 class="sub-title" data-i18n="respiratory-title"></h3>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="copd" data-asa="moderate"><span class="chip-text" data-i18n="label-copd"></span></label>
+            <label class="chip"><input type="checkbox" name="sleepApnea" data-asa="mild"><span class="chip-text" data-i18n="label-sleepApnea"></span></label>
+          </div>
         </div>
 
-        <div class="sub-title" data-i18n="renal-title"></div>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="ckd" data-asa="severe"><span class="chip-text" data-i18n="label-ckd"></span></label>
-          <label class="chip"><input type="checkbox" name="liverDisease" data-asa="mild"><span class="chip-text" data-i18n="label-liverDisease"></span></label>
-          <label class="chip"><input type="checkbox" name="bleedingDisorder" data-asa="severe"><span class="chip-text" data-i18n="label-bleedingDisorder"></span></label>
-          <label class="chip"><input type="checkbox" name="anticoagulants" data-asa="moderate"><span class="chip-text" data-i18n="label-anticoagulants"></span></label>
+        <!-- Renal / Liver / Blood -->
+        <div class="med-group med-renal">
+          <div class="med-group-head">
+            <span class="med-dot"></span>
+            <h3 class="sub-title" data-i18n="renal-title"></h3>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="ckd" data-asa="severe"><span class="chip-text" data-i18n="label-ckd"></span></label>
+            <label class="chip"><input type="checkbox" name="liverDisease" data-asa="mild"><span class="chip-text" data-i18n="label-liverDisease"></span></label>
+            <label class="chip"><input type="checkbox" name="bleedingDisorder" data-asa="severe"><span class="chip-text" data-i18n="label-bleedingDisorder"></span></label>
+            <label class="chip"><input type="checkbox" name="anticoagulants" data-asa="moderate"><span class="chip-text" data-i18n="label-anticoagulants"></span></label>
+          </div>
         </div>
 
-        <div class="sub-title" data-i18n="metabolic-title"></div>
-        <div class="chips">
-          <label class="chip"><input type="checkbox" name="diabetes" data-asa="mild"><span class="chip-text" data-i18n="label-diabetes"></span></label>
-          <label class="chip"><input type="checkbox" name="gerd" data-asa="mild"><span class="chip-text" data-i18n="label-gerd"></span></label>
-          <label class="chip"><input type="checkbox" name="familyMH" data-asa="mild"><span class="chip-text" data-i18n="label-familyMH"></span></label>
+        <!-- Metabolic / Other -->
+        <div class="med-group med-metabolic">
+          <div class="med-group-head">
+            <span class="med-dot"></span>
+            <h3 class="sub-title" data-i18n="metabolic-title"></h3>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="diabetes" data-asa="mild"><span class="chip-text" data-i18n="label-diabetes"></span></label>
+            <label class="chip"><input type="checkbox" name="gerd" data-asa="mild"><span class="chip-text" data-i18n="label-gerd"></span></label>
+            <label class="chip"><input type="checkbox" name="familyMH" data-asa="mild"><span class="chip-text" data-i18n="label-familyMH"></span></label>
+          </div>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-top:14px">
           <label for="otherMedical" data-i18n="label-otherMedical"></label>
           <textarea id="otherMedical" name="otherMedical" rows="2"></textarea>
         </div>
