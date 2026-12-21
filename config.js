@@ -29,10 +29,14 @@ export const CONFIG = {
   },
 
   // ---------- Doctor authorization ----------
-  doctors: {
-    allowedDomains: ["ibnouf.me"],
-    customClaim:    "doctor",
-  },
+doctors: {
+  // Put your main doctor email(s) here — auto-approved instantly.
+  // Must match the email list in Firestore Rules (Step 3).
+  adminEmails: ["abdulrhmanibnouf@gmail.com"],
+
+  customClaim: "doctor",
+  collection:  "doctors",
+},
 
   // ---------- Firestore collections ----------
   firestore: {
