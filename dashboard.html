@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patient Assessments</title>
+<title>Doctor Dashboard</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,337 +15,341 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
-<!-- Boot GA4 from config.js -->
+<!-- GA4 -->
 <script type="module">
   import { bootAnalytics } from './config.js';
   bootAnalytics();
 </script>
 
 <style>
-body{
-  padding:0;
-  padding-bottom:40px;
-}
-.dash-wrap{
-  max-width:1280px;
-  margin:0 auto;
-  padding:24px 20px 60px;
-}
+body{padding:0;padding-bottom:40px}
+.dash-wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
 
-.dash-header{
+/* ---------- AUTH / PENDING VIEWS ---------- */
+.center-view{
+  min-height:100vh;
   display:flex;
   align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  flex-wrap:wrap;
-  margin-bottom:24px;
-}
-.dash-header h1{
-  font-size:24px;
-  font-weight:700;
-  display:flex;
-  align-items:center;
-  gap:6px;
-}
-.dash-header .who{
-  color:var(--text-muted);
-  font-size:14px;
-  margin-top:2px;
-}
-.live-dot{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  font-size:12px;
-  color:var(--ok-text);
-  font-weight:600;
-  margin-left:8px;
-}
-.live-dot::before{
-  content:'';
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:var(--ok);
-  animation:pulseRing 2s infinite;
-}
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-  gap:14px;
-  margin-bottom:24px;
-}
-.stat{
-  background:var(--surface);
-  border-radius:var(--radius-card);
+  justify-content:center;
   padding:20px;
-  box-shadow:var(--shadow-card);
-  border:1px solid var(--border);
 }
-.stat .label{
-  font-size:13px;
+.auth-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:36px 30px;
+  max-width:420px;
+  width:100%;
+  box-shadow:var(--shadow-float);
+  animation:fadeUp .45s ease both;
+}
+.auth-card .logo{
+  width:64px;height:64px;margin:0 auto 16px;border-radius:18px;
+  background:linear-gradient(135deg,var(--primary-light),var(--primary));
+  display:grid;place-items:center;font-size:30px;color:#fff;
+  box-shadow:0 12px 30px rgba(13,148,136,.3);
+}
+.auth-card h1{font-size:22px;font-weight:700;text-align:center;margin-bottom:6px}
+.auth-card p.sub{color:var(--text-muted);font-size:14px;text-align:center;margin-bottom:22px}
+
+.auth-tabs{
+  display:flex;
+  background:var(--surface-soft);
+  border-radius:12px;
+  padding:4px;
+  margin-bottom:20px;
+}
+.auth-tabs button{
+  flex:1;
+  padding:10px;
+  border:none;
+  background:transparent;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:600;
   color:var(--text-muted);
-  font-weight:500;
+  cursor:pointer;
+  transition:all var(--t);
+}
+.auth-tabs button.active{
+  background:var(--surface);
+  color:var(--primary-dark);
+  box-shadow:var(--shadow-sm);
+}
+
+.auth-field{margin-bottom:14px}
+.auth-field label{
+  display:block;
+  font-size:13px;
+  font-weight:600;
+  color:var(--text-soft);
   margin-bottom:6px;
 }
-.stat .value{
-  font-size:32px;
-  font-weight:700;
-  color:var(--text);
-  line-height:1.1;
-}
-.stat .value.primary{
-  color:var(--primary);
-}
-
-.toolbar{
-  display:flex;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-  align-items:center;
-}
-.toolbar input{
-  flex:1;
-  min-width:200px;
-  padding:12px 16px;
+.auth-field input{
+  width:100%;
+  padding:12px 14px;
   border:1.5px solid var(--border);
-  border-radius:var(--radius-md);
+  border-radius:12px;
   font-size:15px;
-  font-family:inherit;
   background:var(--surface);
   transition:border-color var(--t),box-shadow var(--t);
 }
-.toolbar input:focus{
+.auth-field input:focus{
   outline:none;
   border-color:var(--primary);
   box-shadow:0 0 0 4px var(--primary-glow);
 }
+.auth-msg{
+  margin-top:14px;
+  font-size:13.5px;
+  font-weight:500;
+  text-align:center;
+  min-height:20px;
+}
+.auth-msg.err{color:var(--danger)}
+.auth-msg.ok{color:var(--ok-text)}
+
+.pending-icon{
+  width:72px;height:72px;margin:0 auto 16px;border-radius:20px;
+  background:var(--warn-soft);color:var(--warn-text);
+  display:grid;place-items:center;font-size:32px;
+  animation:pulseRing 2s infinite;
+}
+.pending-badge{
+  display:inline-block;
+  background:var(--warn-soft);
+  color:var(--warn-text);
+  padding:4px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  margin-bottom:14px;
+}
+
+/* ---------- DASHBOARD ---------- */
+.dash-header{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;margin-bottom:24px;
+}
+.dash-header h1{font-size:24px;font-weight:700;display:flex;align-items:center;gap:6px}
+.dash-header .who{color:var(--text-muted);font-size:14px;margin-top:2px}
+.live-dot{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;color:var(--ok-text);font-weight:600;margin-left:8px;
+}
+.live-dot::before{
+  content:'';width:8px;height:8px;border-radius:50%;
+  background:var(--ok);animation:pulseRing 2s infinite;
+}
+
+.stats{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:14px;margin-bottom:24px;
+}
+.stat{
+  background:var(--surface);border-radius:var(--radius-card);
+  padding:20px;box-shadow:var(--shadow-card);border:1px solid var(--border);
+}
+.stat .label{font-size:13px;color:var(--text-muted);font-weight:500;margin-bottom:6px}
+.stat .value{font-size:32px;font-weight:700;color:var(--text);line-height:1.1}
+.stat .value.primary{color:var(--primary)}
+
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.toolbar input{
+  flex:1;min-width:200px;padding:12px 16px;
+  border:1.5px solid var(--border);border-radius:var(--radius-md);
+  font-size:15px;font-family:inherit;background:var(--surface);
+  transition:border-color var(--t),box-shadow var(--t);
+}
+.toolbar input:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-glow);
+}
 
 .table-wrap{
-  background:var(--surface);
-  border-radius:var(--radius-card);
-  overflow:hidden;
-  box-shadow:var(--shadow-card);
-  border:1px solid var(--border);
+  background:var(--surface);border-radius:var(--radius-card);
+  overflow:hidden;box-shadow:var(--shadow-card);border:1px solid var(--border);
 }
-table{
-  width:100%;
-  border-collapse:collapse;
-}
+table{width:100%;border-collapse:collapse}
 thead th{
-  background:var(--surface-soft);
-  padding:12px 14px;
-  text-align:left;
-  font-size:13px;
-  font-weight:600;
-  color:var(--text-soft);
-  border-bottom:1px solid var(--border);
-  position:sticky;
-  top:0;
-  z-index:2;
+  background:var(--surface-soft);padding:12px 14px;text-align:left;
+  font-size:13px;font-weight:600;color:var(--text-soft);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;
 }
 tbody td{
-  padding:12px 14px;
-  border-bottom:1px solid var(--border);
-  font-size:14px;
-  vertical-align:top;
-  max-width:220px;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  font-size:14px;vertical-align:top;max-width:220px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-tbody tr{
-  cursor:pointer;
-  transition:background var(--t);
-}
-tbody tr:hover{
-  background:var(--primary-soft);
-}
-tbody tr.new{
-  animation:fadeUp .5s ease both;
-  background:#f0fdf4;
-}
+tbody tr{cursor:pointer;transition:background var(--t)}
+tbody tr:hover{background:var(--primary-soft)}
 
-.badge{
-  display:inline-block;
-  padding:3px 10px;
-  border-radius:999px;
-  font-size:11px;
-  font-weight:600;
-}
-.badge.yes{
-  background:var(--ok-soft);
-  color:var(--ok-text);
-}
-.badge.no{
-  background:var(--danger-soft);
-  color:var(--danger-text);
-}
-.badge.pill{
-  background:var(--primary-soft);
-  color:var(--primary-dark);
-}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.badge.yes{background:var(--ok-soft);color:var(--ok-text)}
+.badge.no{background:var(--danger-soft);color:var(--danger-text)}
+.badge.pill{background:var(--primary-soft);color:var(--primary-dark)}
+.badge.warn{background:var(--warn-soft);color:var(--warn-text)}
 
-.empty{
-  text-align:center;
-  padding:60px 20px;
-  color:var(--text-muted);
-}
-.empty .icon{
-  font-size:48px;
-  margin-bottom:12px;
-  opacity:.6;
-}
-.loading{
-  text-align:center;
-  padding:60px 20px;
-  color:var(--text-muted);
-}
+.empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty .icon{font-size:48px;margin-bottom:12px;opacity:.6}
+.loading{text-align:center;padding:60px 20px;color:var(--text-muted)}
 
-/* ---------- MODAL ---------- */
+/* ---------- MODALS ---------- */
 .modal-bg{
-  position:fixed;
-  inset:0;
-  background:rgba(15,23,42,.5);
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
-  display:none;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  z-index:50;
-  animation:fadeUp .25s ease;
+  position:fixed;inset:0;background:rgba(15,23,42,.5);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;
+  padding:20px;z-index:50;animation:fadeUp .25s ease;
 }
 .modal-bg.show{display:flex}
 .modal{
-  background:var(--surface);
-  border-radius:24px;
-  max-width:680px;
-  width:100%;
-  max-height:85vh;
-  overflow-y:auto;
+  background:var(--surface);border-radius:24px;max-width:680px;width:100%;
+  max-height:85vh;overflow-y:auto;
   box-shadow:0 24px 60px rgba(15,23,42,.35);
   animation:pop .4s cubic-bezier(.34,1.56,.64,1) both;
 }
 .modal-head{
-  padding:22px 24px;
-  border-bottom:1px solid var(--border);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  position:sticky;
-  top:0;
-  background:var(--surface);
-  z-index:1;
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;background:var(--surface);z-index:1;
 }
-.modal-head h2{
-  font-size:19px;
-  font-weight:700;
-}
+.modal-head h2{font-size:19px;font-weight:700}
 .modal-close{
-  background:none;
-  border:none;
-  font-size:22px;
-  color:var(--text-muted);
-  cursor:pointer;
-  padding:4px 8px;
-  border-radius:8px;
-  transition:background var(--t);
+  background:none;border:none;font-size:22px;color:var(--text-muted);
+  cursor:pointer;padding:4px 8px;border-radius:8px;transition:background var(--t);
 }
 .modal-close:hover{background:var(--surface-soft)}
-
 .modal-body{padding:22px 24px}
+
 .detail-row{
-  display:grid;
-  grid-template-columns:160px 1fr;
-  gap:16px;
-  padding:12px 0;
-  border-bottom:1px solid var(--border);
+  display:grid;grid-template-columns:160px 1fr;gap:16px;
+  padding:12px 0;border-bottom:1px solid var(--border);
 }
 .detail-row:last-child{border-bottom:none}
-.detail-row .k{
-  font-size:13px;
-  color:var(--text-muted);
-  font-weight:500;
-}
-.detail-row .v{
-  font-size:14px;
-  color:var(--text);
-  word-break:break-word;
-  white-space:pre-wrap;
-}
+.detail-row .k{font-size:13px;color:var(--text-muted);font-weight:500}
+.detail-row .v{font-size:14px;color:var(--text);word-break:break-word;white-space:pre-wrap}
 
-.photo-strip{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:6px;
-}
+.photo-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .photo-strip a{display:block}
 .photo-strip img{
-  width:90px;
-  height:90px;
-  object-fit:cover;
-  border-radius:10px;
-  border:1px solid var(--border);
-  transition:transform var(--t);
+  width:90px;height:90px;object-fit:cover;border-radius:10px;
+  border:1px solid var(--border);transition:transform var(--t);
 }
 .photo-strip img:hover{transform:scale(1.05)}
+
+/* ---------- DOCTOR APPROVAL LIST ---------- */
+.doc-row{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:14px 0;border-bottom:1px solid var(--border);
+}
+.doc-row:last-child{border-bottom:none}
+.doc-info{min-width:0}
+.doc-email{font-weight:600;font-size:14.5px;color:var(--text);word-break:break-all}
+.doc-date{font-size:12px;color:var(--text-muted);margin-top:2px}
+.doc-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-sm{
+  padding:7px 12px;border-radius:8px;border:none;
+  font-size:12.5px;font-weight:600;cursor:pointer;transition:all var(--t);
+}
+.btn-approve{background:var(--ok-soft);color:var(--ok-text)}
+.btn-approve:hover{background:#a7f3d0}
+.btn-reject{background:var(--danger-soft);color:var(--danger-text)}
+.btn-reject:hover{background:#fecaca}
+.btn-revoke{background:var(--warn-soft);color:var(--warn-text)}
+.btn-revoke:hover{background:#fde68a}
 
 @media (max-width:768px){
   thead{display:none}
   tbody,tr,td{display:block;width:100%}
   tbody tr{border-bottom:2px solid var(--border);padding:10px 0}
-  tbody td{
-    border-bottom:none;
-    padding:6px 14px;
-    max-width:none;
-    white-space:normal;
-  }
+  tbody td{border-bottom:none;padding:6px 14px;max-width:none;white-space:normal}
   tbody td::before{
-    content:attr(data-label)': ';
-    font-weight:600;
-    color:var(--text-muted);
-    display:inline-block;
-    margin-right:6px;
+    content:attr(data-label)': ';font-weight:600;color:var(--text-muted);
+    display:inline-block;margin-right:6px;
   }
   .detail-row{grid-template-columns:1fr;gap:4px}
+  .doc-row{flex-direction:column;align-items:flex-start}
 }
 </style>
 </head>
 <body>
 
-<div class="dash-wrap">
+<!-- ============================================================
+     1. AUTH VIEW (Login / Sign Up)
+     ============================================================ -->
+<div class="center-view" id="authView" style="display:none">
+  <div class="auth-card">
+    <div class="logo">🩺</div>
+    <h1>Doctor Access</h1>
+    <p class="sub">Sign in or request access</p>
+
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active">Login</button>
+      <button id="tabSignup">Sign Up</button>
+    </div>
+
+    <form id="authForm" novalidate>
+      <div class="auth-field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" required>
+      </div>
+      <div class="auth-field">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required>
+      </div>
+      <div id="signupExtra" style="display:none">
+        <div class="auth-field">
+          <label for="authPassword2">Confirm Password</label>
+          <input id="authPassword2" type="password" autocomplete="new-password" minlength="6">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="authSubmitBtn">
+        <span id="authSubmitLabel">Login</span>
+      </button>
+      <div class="auth-msg" id="authMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================
+     2. PENDING APPROVAL VIEW
+     ============================================================ -->
+<div class="center-view" id="pendingView" style="display:none">
+  <div class="auth-card" style="text-align:center">
+    <div class="pending-icon">⏳</div>
+    <div class="pending-badge">PENDING APPROVAL</div>
+    <h1>Awaiting Approval</h1>
+    <p class="sub" style="margin-top:8px">
+      Your account <strong id="pendingEmail">—</strong> has been registered.<br>
+      Please wait for the clinic administrator to approve your access.
+    </p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">
+      This page will unlock automatically as soon as you are approved.
+    </p>
+    <button class="btn btn-ghost btn-block" id="pendingLogoutBtn">Logout</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     3. DASHBOARD VIEW (Only for approved doctors)
+     ============================================================ -->
+<div class="dash-wrap" id="dashboardView" style="display:none">
   <div class="dash-header">
     <div>
       <h1>Patient Assessments <span class="live-dot">Live</span></h1>
       <div class="who" id="who"></div>
     </div>
-    <div style="display:flex;gap:10px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="doctorsBtn">👥 Doctors</button>
       <button class="btn btn-ghost" id="exportBtn">⬇ Export CSV</button>
       <button class="btn btn-ghost" id="logoutBtn">Logout</button>
     </div>
   </div>
 
   <div class="stats">
-    <div class="stat">
-      <div class="label">Today</div>
-      <div class="value primary" id="statToday">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">Total</div>
-      <div class="value" id="statTotal">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">Consent Given</div>
-      <div class="value" id="statConsent">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">With Photos</div>
-      <div class="value" id="statPhotos">0</div>
-    </div>
+    <div class="stat"><div class="label">Today</div><div class="value primary" id="statToday">0</div></div>
+    <div class="stat"><div class="label">Total</div><div class="value" id="statTotal">0</div></div>
+    <div class="stat"><div class="label">Consent Given</div><div class="value" id="statConsent">0</div></div>
+    <div class="stat"><div class="label">With Photos</div><div class="value" id="statPhotos">0</div></div>
   </div>
 
   <div class="toolbar">
@@ -361,14 +365,8 @@ tbody tr.new{
     <table id="table" style="display:none">
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Name</th>
-          <th>Age</th>
-          <th>Sex</th>
-          <th>ASA</th>
-          <th>Photos</th>
-          <th>Consent</th>
-          <th>Lang</th>
+          <th>Date</th><th>Name</th><th>Age</th><th>Sex</th>
+          <th>ASA</th><th>Photos</th><th>Consent</th><th>Lang</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -376,7 +374,9 @@ tbody tr.new{
   </div>
 </div>
 
-<!-- Detail Modal -->
+<!-- ============================================================
+     MODAL: Patient Detail
+     ============================================================ -->
 <div class="modal-bg" id="modalBg">
   <div class="modal">
     <div class="modal-head">
@@ -387,50 +387,252 @@ tbody tr.new{
   </div>
 </div>
 
+<!-- ============================================================
+     MODAL: Doctors / Approvals
+     ============================================================ -->
+<div class="modal-bg" id="doctorsModalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Doctors &amp; Pending Approvals</h2>
+      <button class="modal-close" id="doctorsModalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="doctorsList">
+      <div class="loading" style="padding:20px">Loading doctors…</div>
+    </div>
+  </div>
+</div>
+
 <script type="module">
   import { CONFIG, bootFirebase } from './config.js';
 
   const { auth, db } = bootFirebase({ withAuth: true, withFirestore: true });
 
   const CLAIM       = CONFIG.doctors.customClaim;
+  const DOCS_COLL   = CONFIG.doctors.collection;
+  const ADMIN_EMAILS = (CONFIG.doctors.adminEmails || []).map(e => e.toLowerCase());
   const COLL        = CONFIG.firestore.assessments;
   const LIMIT       = CONFIG.firestore.dashboardLimit;
   const ROUTE_LOGIN = CONFIG.routes.doctorLogin;
   const REALTIME    = CONFIG.features.realtimeLive;
 
   const $  = (id)  => document.getElementById(id);
-  const $$ = (sel) => document.querySelectorAll(sel);
 
   let allData = [];
+  let currentUser = null;
+  let unsubAssessments = null;
+  let unsubOwnDoctor = null;
 
-  // ---------- Auth guard ----------
-  auth.onAuthStateChanged(async user => {
-    if (!user) {
-      location.href = ROUTE_LOGIN;
+  // ============================================================
+  // VIEW SWITCHER
+  // ============================================================
+  function showView(name){
+    $('authView').style.display      = name === 'auth'      ? 'flex' : 'none';
+    $('pendingView').style.display   = name === 'pending'   ? 'flex' : 'none';
+    $('dashboardView').style.display = name === 'dashboard' ? 'block': 'none';
+  }
+
+  // ============================================================
+  // AUTH TABS (Login / Signup)
+  // ============================================================
+  let authMode = 'login';
+
+  $('tabLogin').addEventListener('click', () => setAuthMode('login'));
+  $('tabSignup').addEventListener('click', () => setAuthMode('signup'));
+
+  function setAuthMode(mode){
+    authMode = mode;
+    $('tabLogin').classList.toggle('active',  mode === 'login');
+    $('tabSignup').classList.toggle('active', mode === 'signup');
+    $('signupExtra').style.display = mode === 'signup' ? 'block' : 'none';
+    $('authSubmitLabel').textContent = mode === 'signup' ? 'Create Account' : 'Login';
+    $('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    $('authMsg').textContent = '';
+  }
+
+  // ============================================================
+  // AUTH FORM SUBMIT
+  // ============================================================
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('authMsg');
+    msg.textContent = '';
+    msg.className = 'auth-msg';
+
+    const email = $('authEmail').value.trim().toLowerCase();
+    const pass  = $('authPassword').value;
+
+    if (!email || !pass){
+      msg.textContent = 'Please enter email and password.';
+      msg.classList.add('err');
       return;
     }
-    const tok = await user.getIdTokenResult(true);
-    if (tok.claims[CLAIM] !== true) {
-      await auth.signOut();
-      location.href = ROUTE_LOGIN;
-      return;
+
+    const btn = $('authSubmitBtn');
+    btn.disabled = true;
+
+    try {
+      if (authMode === 'login'){
+        await auth.signInWithEmailAndPassword(email, pass);
+        // onAuthStateChanged will handle the view
+      } else {
+        const p2 = $('authPassword2').value;
+        if (pass.length < 6){
+          throw new Error('Password must be at least 6 characters.');
+        }
+        if (pass !== p2){
+          throw new Error('Passwords do not match.');
+        }
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+
+        // Create doctor profile doc
+        const isAdmin = ADMIN_EMAILS.includes(email);
+        await db.collection(DOCS_COLL).doc(cred.user.uid).set({
+          email:     email,
+          status:    isAdmin ? 'approved' : 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          approvedAt: isAdmin ? firebase.firestore.FieldValue.serverTimestamp() : null,
+        });
+
+        msg.textContent = isAdmin
+          ? 'Account created. Redirecting…'
+          : 'Account created. Waiting for approval…';
+        msg.classList.add('ok');
+      }
+    } catch (err){
+      console.error(err);
+      const map = {
+        'auth/email-already-in-use': 'This email is already registered. Try logging in.',
+        'auth/invalid-email':        'Invalid email address.',
+        'auth/weak-password':        'Password too weak (min 6 characters).',
+        'auth/user-not-found':       'No account found with this email.',
+        'auth/wrong-password':       'Incorrect password.',
+        'auth/invalid-credential':   'Incorrect email or password.',
+        'auth/too-many-requests':    'Too many attempts. Try again later.',
+      };
+      msg.textContent = map[err.code] || err.message;
+      msg.classList.add('err');
+    } finally {
+      btn.disabled = false;
     }
-    $('who').textContent = user.email;
-    startListener();
   });
 
-  // ---------- Data ----------
-  function startListener() {
+  // ============================================================
+  // LOGOUT BUTTONS
+  // ============================================================
+  $('logoutBtn').addEventListener('click', async () => {
+    cleanupListeners();
+    await auth.signOut();
+  });
+  $('pendingLogoutBtn').addEventListener('click', async () => {
+    cleanupListeners();
+    await auth.signOut();
+  });
+
+  function cleanupListeners(){
+    if (unsubAssessments){ unsubAssessments(); unsubAssessments = null; }
+    if (unsubOwnDoctor){   unsubOwnDoctor();   unsubOwnDoctor = null; }
+    allData = [];
+  }
+
+  // ============================================================
+  // AUTH STATE HANDLER
+  // ============================================================
+  auth.onAuthStateChanged(async (user) => {
+    cleanupListeners();
+
+    if (!user){
+      currentUser = null;
+      showView('auth');
+      return;
+    }
+
+    currentUser = user;
+    await checkApproval(user);
+  });
+
+  // ============================================================
+  // CHECK APPROVAL STATUS (real-time listener on own doctor doc)
+  // ============================================================
+  async function checkApproval(user){
+    const email = (user.email || '').toLowerCase();
+
+    // Custom claim (if set via set-doctor.js)
+    const tok = await user.getIdTokenResult(true);
+    const hasClaim = tok.claims[CLAIM] === true;
+    const isAdmin  = ADMIN_EMAILS.includes(email);
+
+    const ref = db.collection(DOCS_COLL).doc(user.uid);
+
+    // Ensure doctor doc exists
+    const snap = await ref.get();
+    if (!snap.exists){
+      const initialStatus = (hasClaim || isAdmin) ? 'approved' : 'pending';
+      try {
+        await ref.set({
+          email: email,
+          status: initialStatus,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          approvedAt: initialStatus === 'approved'
+            ? firebase.firestore.FieldValue.serverTimestamp()
+            : null,
+        });
+      } catch (err){
+        console.error('Could not create doctor doc', err);
+      }
+    } else if ((hasClaim || isAdmin) && snap.data().status !== 'approved'){
+      // Auto-heal if admin/claim doctor exists but doc not approved
+      try {
+        await ref.update({
+          status: 'approved',
+          approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (err){ /* ignore */ }
+    }
+
+    // Real-time listener: unlocks automatically when approved
+    unsubOwnDoctor = ref.onSnapshot(async (doc) => {
+      if (!currentUser) return;
+
+      const data = doc.data() || {};
+      const status = data.status;
+      const effectiveApproved =
+        hasClaim || isAdmin || status === 'approved';
+
+      if (effectiveApproved){
+        $('who').textContent = currentUser.email + ' • ' + (isAdmin || hasClaim ? 'Admin' : 'Doctor');
+        showView('dashboard');
+        startAssessmentsListener();
+      } else if (status === 'rejected'){
+        $('pendingEmail').textContent = currentUser.email;
+        $('pendingView').querySelector('.pending-badge').textContent = 'ACCESS REJECTED';
+        $('pendingView').querySelector('h1').textContent = 'Access Denied';
+        $('pendingView').querySelector('p.sub').innerHTML =
+          'Your account <strong>' + currentUser.email + '</strong> was rejected.<br>Contact the clinic administrator.';
+        showView('pending');
+      } else {
+        $('pendingEmail').textContent = currentUser.email;
+        showView('pending');
+      }
+    }, (err) => {
+      console.error('doctor doc listener error', err);
+    });
+  }
+
+  // ============================================================
+  // ASSESSMENTS LISTENER
+  // ============================================================
+  function startAssessmentsListener(){
+    if (unsubAssessments) return;
     const q = db.collection(COLL).orderBy('createdAt', 'desc').limit(LIMIT);
 
-    if (REALTIME) {
-      q.onSnapshot(handleSnapshot, handleError);
+    if (REALTIME){
+      unsubAssessments = q.onSnapshot(handleAssessSnap, handleAssessErr);
     } else {
-      q.get().then(handleSnapshot).catch(handleError);
+      q.get().then(handleAssessSnap).catch(handleAssessErr);
     }
   }
 
-  function handleSnapshot(snap) {
+  function handleAssessSnap(snap){
     const docs = [];
     snap.forEach(doc => {
       const d = doc.data();
@@ -439,7 +641,7 @@ tbody tr.new{
     allData = docs;
 
     $('loading').style.display = 'none';
-    if (docs.length === 0) {
+    if (docs.length === 0){
       $('empty').style.display = 'block';
       $('table').style.display = 'none';
     } else {
@@ -450,13 +652,15 @@ tbody tr.new{
     updateStats();
   }
 
-  function handleError(err) {
+  function handleAssessErr(err){
     console.error(err);
     $('loading').textContent = 'Error: ' + err.message;
   }
 
-  // ---------- Render table ----------
-  function render() {
+  // ============================================================
+  // RENDER ASSESSMENTS TABLE
+  // ============================================================
+  function render(){
     const filter = $('search').value.toLowerCase().trim();
     const filtered = filter
       ? allData.filter(d =>
@@ -487,14 +691,13 @@ tbody tr.new{
     });
   }
 
-  function esc(s) {
+  function esc(s){
     const d = document.createElement('div');
     d.textContent = s;
     return d.innerHTML;
   }
 
-  // ---------- Stats ----------
-  function updateStats() {
+  function updateStats(){
     const now = new Date();
     const today = allData.filter(d => {
       if (!d._ts) return false;
@@ -509,38 +712,32 @@ tbody tr.new{
     $('statPhotos').textContent  = allData.filter(d => d.medicationPhotoCount > 0).length;
   }
 
-  // ---------- Modal ----------
+  // ============================================================
+  // PATIENT DETAIL MODAL
+  // ============================================================
   const FIELD_LABELS = {
     fullName: 'Name', age: 'Age', sex: 'Sex',
     weight: 'Weight (kg)', height: 'Height (cm)',
-    contact: 'Phone', fileNumber: 'File No.',
-    assessmentDate: 'Assessment Date',
-    hypertension: 'Hypertension', cad: 'CAD',
-    heartFailure: 'Heart Failure', atrialFib: 'Atrial Fib',
-    murmur: 'Murmur', stroke: 'Previous Stroke',
-    carotidBruit: 'Carotid Bruit', copd: 'COPD/Asthma',
-    sleepApnea: 'Sleep Apnea', ckd: 'CKD',
-    liverDisease: 'Liver Disease',
-    bleedingDisorder: 'Bleeding Disorder',
-    anticoagulants: 'Anticoagulants', diabetes: 'Diabetes',
-    gerd: 'GERD', familyMH: 'Family History MH',
-    otherMedical: 'Other Medical',
-    chestPain: 'Chest Pain', palpitations: 'Palpitations',
-    dyspnea: 'Dyspnea', syncope: 'Syncope',
-    fatigue: 'Fatigue', noSymptoms: 'No Symptoms',
+    contact: 'Phone', fileNumber: 'File No.', assessmentDate: 'Assessment Date',
+    hypertension: 'Hypertension', cad: 'CAD', heartFailure: 'Heart Failure',
+    atrialFib: 'Atrial Fib', murmur: 'Murmur', stroke: 'Previous Stroke',
+    carotidBruit: 'Carotid Bruit', copd: 'COPD/Asthma', sleepApnea: 'Sleep Apnea',
+    ckd: 'CKD', liverDisease: 'Liver Disease', bleedingDisorder: 'Bleeding Disorder',
+    anticoagulants: 'Anticoagulants', diabetes: 'Diabetes', gerd: 'GERD',
+    familyMH: 'Family History MH', otherMedical: 'Other Medical',
+    chestPain: 'Chest Pain', palpitations: 'Palpitations', dyspnea: 'Dyspnea',
+    syncope: 'Syncope', fatigue: 'Fatigue', noSymptoms: 'No Symptoms',
     medications: 'Medications', allergies: 'Allergies',
-    smoking: 'Smoking', alcohol: 'Alcohol',
-    npoStatus: 'NPO Status', dental: 'Dental',
-    surgicalHistory: 'Surgical History',
+    smoking: 'Smoking', alcohol: 'Alcohol', npoStatus: 'NPO Status',
+    dental: 'Dental', surgicalHistory: 'Surgical History',
     prevAnesthesia: 'Previous Anesthesia',
     bpSystolic: 'BP Systolic', bpDiastolic: 'BP Diastolic',
     heartRate: 'Heart Rate', respRate: 'Resp Rate',
     spo2: 'SpO2', temperature: 'Temperature',
-    bmi: 'BMI', asaClass: 'ASA Class',
-    consent: 'Research Consent', lang: 'Language'
+    bmi: 'BMI', asaClass: 'ASA Class', consent: 'Research Consent', lang: 'Language'
   };
 
-  function openModal(d) {
+  function openModal(d){
     $('modalName').textContent = d.fullName || '—';
     const body = $('modalBody');
     body.innerHTML = '';
@@ -556,7 +753,7 @@ tbody tr.new{
       body.appendChild(row);
     });
 
-    if (d.medicationPhotos && d.medicationPhotos.length) {
+    if (d.medicationPhotos && d.medicationPhotos.length){
       const row = document.createElement('div');
       row.className = 'detail-row';
       row.innerHTML = `
@@ -585,74 +782,165 @@ tbody tr.new{
   $('modalBg').addEventListener('click', e => {
     if (e.target.id === 'modalBg') $('modalBg').classList.remove('show');
   });
+
+  // ============================================================
+  // DOCTORS / APPROVALS MODAL
+  // ============================================================
+  $('doctorsBtn').addEventListener('click', () => {
+    $('doctorsModalBg').classList.add('show');
+    loadDoctors();
+  });
+  $('doctorsModalClose').addEventListener('click', () => $('doctorsModalBg').classList.remove('show'));
+  $('doctorsModalBg').addEventListener('click', e => {
+    if (e.target.id === 'doctorsModalBg') $('doctorsModalBg').classList.remove('show');
+  });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') $('modalBg').classList.remove('show');
+    if (e.key === 'Escape'){
+      $('modalBg').classList.remove('show');
+      $('doctorsModalBg').classList.remove('show');
+    }
   });
 
-  // ---------- Search (debounced) ----------
+  async function loadDoctors(){
+    const box = $('doctorsList');
+    box.innerHTML = '<div class="loading" style="padding:20px">Loading doctors…</div>';
+    try {
+      const snap = await db.collection(DOCS_COLL).orderBy('createdAt', 'desc').get();
+      if (snap.empty){
+        box.innerHTML = '<div class="empty" style="padding:30px">No doctors found.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      snap.forEach(doc => {
+        const d = doc.data();
+        const created = d.createdAt?.toDate?.()?.toLocaleString() || '—';
+        const status = d.status || 'pending';
+        const isSelf = currentUser && doc.id === currentUser.uid;
+
+        const row = document.createElement('div');
+        row.className = 'doc-row';
+
+        let statusBadge = '';
+        if (status === 'approved') statusBadge = '<span class="badge yes">Approved</span>';
+        else if (status === 'rejected') statusBadge = '<span class="badge no">Rejected</span>';
+        else statusBadge = '<span class="badge warn">Pending</span>';
+
+        row.innerHTML = `
+          <div class="doc-info">
+            <div class="doc-email">${esc(d.email || '—')} ${isSelf ? ' <span style="color:var(--text-muted);font-weight:400">(you)</span>' : ''}</div>
+            <div class="doc-date">Registered: ${esc(created)} ${statusBadge}</div>
+          </div>
+          <div class="doc-actions"></div>
+        `;
+
+        const actions = row.querySelector('.doc-actions');
+
+        if (!isSelf){
+          if (status !== 'approved'){
+            const btnApprove = document.createElement('button');
+            btnApprove.className = 'btn-sm btn-approve';
+            btnApprove.textContent = '✓ Approve';
+            btnApprove.addEventListener('click', () => updateDoctorStatus(doc.id, 'approved'));
+            actions.appendChild(btnApprove);
+          }
+          if (status !== 'rejected'){
+            const btnReject = document.createElement('button');
+            btnReject.className = 'btn-sm btn-reject';
+            btnReject.textContent = '✕ Reject';
+            btnReject.addEventListener('click', () => updateDoctorStatus(doc.id, 'rejected'));
+            actions.appendChild(btnReject);
+          }
+          if (status === 'approved'){
+            const btnRevoke = document.createElement('button');
+            btnRevoke.className = 'btn-sm btn-revoke';
+            btnRevoke.textContent = 'Revoke';
+            btnRevoke.addEventListener('click', () => updateDoctorStatus(doc.id, 'pending'));
+            actions.appendChild(btnRevoke);
+          }
+        } else {
+          actions.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">Current session</span>';
+        }
+
+        box.appendChild(row);
+      });
+    } catch (err){
+      console.error(err);
+      box.innerHTML = '<div class="empty" style="padding:30px">Error: ' + esc(err.message) + '</div>';
+    }
+  }
+
+  async function updateDoctorStatus(uid, newStatus){
+    try {
+      await db.collection(DOCS_COLL).doc(uid).update({
+        status: newStatus,
+        approvedAt: newStatus === 'approved'
+          ? firebase.firestore.FieldValue.serverTimestamp()
+          : null,
+        updatedBy: currentUser?.email || null,
+      });
+      loadDoctors();
+    } catch (err){
+      console.error(err);
+      alert('Failed to update status: ' + err.message);
+    }
+  }
+
+  // ============================================================
+  // SEARCH + CSV EXPORT
+  // ============================================================
   let searchTimer;
   $('search').addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(render, 200);
   });
 
-  // ---------- CSV export ----------
   $('exportBtn').addEventListener('click', () => {
     if (!CONFIG.features.exportCSV) return;
-    if (allData.length === 0) {
-      alert('No data to export.');
-      return;
-    }
+    if (allData.length === 0){ alert('No data to export.'); return; }
 
     const headers = [
-      'Date', 'Name', 'Age', 'Sex', 'Weight', 'Height', 'Phone', 'File No.',
-      'Assessment Date', 'Hypertension', 'CAD', 'Heart Failure', 'Atrial Fib',
-      'Murmur', 'Stroke', 'Carotid Bruit', 'COPD/Asthma', 'Sleep Apnea', 'CKD',
-      'Liver Disease', 'Bleeding Disorder', 'Anticoagulants', 'Diabetes', 'GERD',
-      'Family History MH', 'Other Medical', 'Chest Pain', 'Palpitations',
-      'Dyspnea', 'Syncope', 'Fatigue', 'No Symptoms', 'Medications', 'Allergies',
-      'Smoking', 'Alcohol', 'NPO Status', 'Dental', 'Surgical History',
-      'Previous Anesthesia', 'BP Systolic', 'BP Diastolic', 'HR', 'RR', 'SpO2',
-      'Temperature', 'BMI', 'ASA Class', 'Consent', 'Language', 'Photo Count'
+      'Date','Name','Age','Sex','Weight','Height','Phone','File No.',
+      'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib',
+      'Murmur','Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD',
+      'Liver Disease','Bleeding Disorder','Anticoagulants','Diabetes','GERD',
+      'Family History MH','Other Medical','Chest Pain','Palpitations',
+      'Dyspnea','Syncope','Fatigue','No Symptoms','Medications','Allergies',
+      'Smoking','Alcohol','NPO Status','Dental','Surgical History',
+      'Previous Anesthesia','BP Systolic','BP Diastolic','HR','RR','SpO2',
+      'Temperature','BMI','ASA Class','Consent','Language','Photo Count'
     ];
 
     const rows = allData.map(d => [
       d._ts ? d._ts.toISOString() : '',
-      d.fullName || '', d.age || '', d.sex || '', d.weight || '', d.height || '',
-      d.contact || '', d.fileNumber || '', d.assessmentDate || '',
-      d.hypertension ? 'Yes' : '', d.cad ? 'Yes' : '', d.heartFailure ? 'Yes' : '',
-      d.atrialFib ? 'Yes' : '', d.murmur ? 'Yes' : '', d.stroke ? 'Yes' : '',
-      d.carotidBruit ? 'Yes' : '', d.copd ? 'Yes' : '', d.sleepApnea ? 'Yes' : '',
-      d.ckd ? 'Yes' : '', d.liverDisease ? 'Yes' : '', d.bleedingDisorder ? 'Yes' : '',
-      d.anticoagulants ? 'Yes' : '', d.diabetes ? 'Yes' : '', d.gerd ? 'Yes' : '',
-      d.familyMH ? 'Yes' : '', d.otherMedical || '',
-      d.chestPain ? 'Yes' : '', d.palpitations ? 'Yes' : '', d.dyspnea ? 'Yes' : '',
-      d.syncope ? 'Yes' : '', d.fatigue ? 'Yes' : '', d.noSymptoms ? 'Yes' : '',
-      d.medications || '', d.allergies || '',
-      d.smoking || '', d.alcohol || '', d.npoStatus || '', d.dental || '',
-      d.surgicalHistory || '', d.prevAnesthesia || '',
-      d.bpSystolic || '', d.bpDiastolic || '', d.heartRate || '', d.respRate || '',
-      d.spo2 || '', d.temperature || '', d.bmi || '', d.asaClass || '',
-      d.consent ? 'Yes' : 'No', d.lang || '', d.medicationPhotoCount || 0
+      d.fullName||'', d.age||'', d.sex||'', d.weight||'', d.height||'',
+      d.contact||'', d.fileNumber||'', d.assessmentDate||'',
+      d.hypertension?'Yes':'', d.cad?'Yes':'', d.heartFailure?'Yes':'',
+      d.atrialFib?'Yes':'', d.murmur?'Yes':'', d.stroke?'Yes':'',
+      d.carotidBruit?'Yes':'', d.copd?'Yes':'', d.sleepApnea?'Yes':'',
+      d.ckd?'Yes':'', d.liverDisease?'Yes':'', d.bleedingDisorder?'Yes':'',
+      d.anticoagulants?'Yes':'', d.diabetes?'Yes':'', d.gerd?'Yes':'',
+      d.familyMH?'Yes':'', d.otherMedical||'',
+      d.chestPain?'Yes':'', d.palpitations?'Yes':'', d.dyspnea?'Yes':'',
+      d.syncope?'Yes':'', d.fatigue?'Yes':'', d.noSymptoms?'Yes':'',
+      d.medications||'', d.allergies||'',
+      d.smoking||'', d.alcohol||'', d.npoStatus||'', d.dental||'',
+      d.surgicalHistory||'', d.prevAnesthesia||'',
+      d.bpSystolic||'', d.bpDiastolic||'', d.heartRate||'', d.respRate||'',
+      d.spo2||'', d.temperature||'', d.bmi||'', d.asaClass||'',
+      d.consent?'Yes':'No', d.lang||'', d.medicationPhotoCount||0
     ]);
 
     const csv = [headers, ...rows]
-      .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))
       .join('\n');
 
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
     a.href     = url;
-    a.download = `assessments_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `assessments_${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  });
-
-  // ---------- Logout ----------
-  $('logoutBtn').addEventListener('click', async () => {
-    await auth.signOut();
-    location.href = ROUTE_LOGIN;
   });
 </script>
 
