@@ -5,12 +5,8 @@
 import { translations } from './translations.js';
 import { CONFIG, bootFirebase } from './config.js';
 
-// ---------- Firebase ----------
-const { db, storage } = bootFirebase({
-  withFirestore: true,
-  withStorage: true,
-});
-
+// ---------- Firebase (Firestore only — NO Storage) ----------
+const { db } = bootFirebase({ withFirestore: true });
 db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
 // ---------- Helpers ----------
@@ -26,11 +22,12 @@ const AUTOSAVE_MS    = CONFIG.form.autosaveDelayMs;
 const AUTOSAVE_TOAST = CONFIG.form.autosaveToastMs;
 const SUCCESS_MS     = CONFIG.form.successOverlayMs;
 
-const PHOTO_ENABLED  = CONFIG.features.photos;
+const PHOTO_ENABLED  = CONFIG.features.photos && CONFIG.cloudinary.enabled;
 const PHOTO_LIMIT    = CONFIG.storage.photoLimit;
 const PHOTO_MAX_DIM  = CONFIG.storage.photoMaxDim;
 const PHOTO_QUALITY  = CONFIG.storage.photoQuality;
-const PHOTO_PREFIX   = CONFIG.storage.photoPathPrefix;
+
+const CLOUDINARY = CONFIG.cloudinary;
 
 const ASSESS_COLL    = CONFIG.firestore.assessments;
 const VITAL_RANGES   = CONFIG.vitals;
@@ -290,7 +287,7 @@ $('langBar').addEventListener('click', (e) => {
 });
 
 // ============================================================
-// Medication Photos — compress, preview, upload
+// Medication Photos — compress, preview, upload to Cloudinary
 // ============================================================
 const photoGrid     = $('photoGrid');
 const photoInput    = $('photoInput');
@@ -414,6 +411,25 @@ function clearPhotos() {
 }
 
 // ============================================================
+// Cloudinary upload
+// ============================================================
+async function uploadToCloudinary(blob) {
+  const formData = new FormData();
+  formData.append('file', blob);
+  formData.append('upload_preset', CLOUDINARY.uploadPreset);
+  if (CLOUDINARY.folder) formData.append('folder', CLOUDINARY.folder);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY.cloudName}/image/upload`;
+  const res = await fetch(endpoint, { method: 'POST', body: formData });
+  const json = await res.json();
+
+  if (!res.ok || json.error) {
+    throw new Error(json.error?.message || 'Cloudinary upload failed');
+  }
+  return json.secure_url;
+}
+
+// ============================================================
 // Print
 // ============================================================
 if ($('printBtn') && CONFIG.features.printButton) {
@@ -456,31 +472,25 @@ $('assessForm').addEventListener('submit', async (e) => {
   data.pageUrl    = location.href;
 
   try {
-    // 1) Write assessment document
-    const docRef = await db.collection(ASSESS_COLL).add(data);
-
-    // 2) Upload photos (optional)
+    // 1) Upload photos to Cloudinary first (if any)
+    let photoUrls = [];
     if (PHOTO_ENABLED && photos.length > 0) {
-      const uploads = photos.map(async (p, idx) => {
-        const path = `${PHOTO_PREFIX}/${docRef.id}/med-${idx + 1}.jpg`;
-        const ref  = storage.ref(path);
-        await ref.put(p.file, { contentType: 'image/jpeg' });
-        return ref.getDownloadURL();
-      });
-      const urls = await Promise.all(uploads);
-
-      await docRef.update({
-        medicationPhotos:     urls,
-        medicationPhotoCount: urls.length
-      });
+      photoUrls = await Promise.all(
+        photos.map(async (p) => uploadToCloudinary(p.file))
+      );
+      data.medicationPhotos     = photoUrls;
+      data.medicationPhotoCount = photoUrls.length;
     }
+
+    // 2) Save assessment document to Firestore
+    await db.collection(ASSESS_COLL).add(data);
 
     // 3) GA4 conversion event
     if (window.gtag) {
       gtag('event', 'assessment_submitted', {
         language:    currentLang,
         asa_class:   data.asaClass,
-        photo_count: photos.length
+        photo_count: photoUrls.length
       });
     }
 
@@ -488,7 +498,7 @@ $('assessForm').addEventListener('submit', async (e) => {
     localStorage.removeItem(STORAGE_DRAFT);
     clearPhotos();
 
-    // 5) Success overlay + animation replay
+    // 5) Success overlay
     $('successOverlay').classList.add('show');
     $$('.check circle, .check path').forEach(el => {
       el.style.animation = 'none';
