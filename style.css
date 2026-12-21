@@ -42,7 +42,11 @@
    RESET
    ============================================================ */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{
+  -webkit-text-size-adjust:100%;
+  scroll-behavior:smooth;
+  scroll-padding-top:120px;
+}
 html,body{
   max-width:100vw;
   overflow-x:hidden;
@@ -57,7 +61,8 @@ body{
   color:var(--text);
   line-height:1.55;
   min-height:100vh;
-  padding-bottom:104px; /* space for fixed bottom bar */
+  padding-top:112px;      /* space for fixed top dock */
+  padding-bottom:104px;   /* space for fixed bottom bar */
   -webkit-font-smoothing:antialiased;
 }
 html[lang="ar"] body,html[lang="ur"] body{
@@ -82,41 +87,37 @@ img{max-width:100%;height:auto;display:block}
 }
 
 /* ============================================================
-   PAGE SHELL
+   FIXED TOP DOCK (Language bar + Progress bar)
    ============================================================ */
-.page{
-  width:100%;
-  max-width:var(--max);
-  margin-inline:auto;
-  padding:0 16px;
-}
-.page-inner{padding-top:20px;padding-bottom:20px}
-
-/* ============================================================
-   STICKY LANGUAGE BAR
-   ============================================================ */
-.lang-bar{
-  position:sticky;top:0;z-index:40;
-  margin:0 -16px 22px;
-  padding:12px 16px;
-  background:rgba(255,255,255,.75);
+.top-dock{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:60;
+  background:rgba(255,255,255,.92);
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
-  border-bottom:1px solid rgba(226,232,240,.6);
+  border-bottom:1px solid rgba(226,232,240,.75);
+  box-shadow:0 4px 18px rgba(15,23,42,.06);
 }
+.top-dock-inner{
+  max-width:var(--max);
+  margin-inline:auto;
+  padding:8px 16px 10px;
+}
+.lang-bar{padding:0;margin:0 0 8px;background:transparent;border:none}
 .lang-scroll{
-  display:flex;gap:8px;overflow-x:auto;
+  display:flex;gap:6px;overflow-x:auto;
   scrollbar-width:none;-ms-overflow-style:none;
   padding-bottom:2px;
 }
 .lang-scroll::-webkit-scrollbar{display:none}
 .lang-btn{
   flex-shrink:0;
-  padding:8px 14px;
+  padding:6px 12px;
   border:1.5px solid var(--border);
   background:var(--surface);
   border-radius:var(--radius-pill);
-  font-size:14px;font-weight:500;
+  font-size:13px;font-weight:500;
   color:var(--text-soft);
   cursor:pointer;
   white-space:nowrap;
@@ -126,15 +127,57 @@ img{max-width:100%;height:auto;display:block}
 .lang-btn.active{
   background:linear-gradient(135deg,var(--primary),var(--primary-dark));
   color:#fff;border-color:transparent;
-  box-shadow:0 4px 12px rgba(13,148,136,.28);
+  box-shadow:0 3px 10px rgba(13,148,136,.28);
 }
+
+/* Compact progress inside fixed dock */
+.progress-card{
+  background:transparent;
+  border:none;
+  border-radius:0;
+  padding:0;
+  box-shadow:none;
+  margin:0;
+  animation:none;
+}
+.progress-top{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:5px;
+}
+.progress-label{font-size:11px;font-weight:600;color:var(--text-muted)}
+.progress-percent{font-size:11px;font-weight:700;color:var(--primary)}
+.progress-track{
+  height:6px;
+  background:rgba(13,148,136,.12);
+  border-radius:var(--radius-pill);
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;width:0%;
+  border-radius:var(--radius-pill);
+  background:linear-gradient(90deg,var(--primary-light),var(--primary),var(--primary-dark));
+  background-size:200% 100%;
+  transition:width .5s cubic-bezier(.4,0,.2,1);
+  animation:shimmer 2.8s linear infinite;
+}
+
+/* ============================================================
+   PAGE SHELL
+   ============================================================ */
+.page{
+  width:100%;
+  max-width:var(--max);
+  margin-inline:auto;
+  padding:0 16px;
+}
+.page-inner{padding-top:18px;padding-bottom:20px}
 
 /* ============================================================
    HERO
    ============================================================ */
 .hero{
   text-align:center;
-  margin-bottom:22px;
+  margin-bottom:20px;
   animation:fadeUp .5s ease both;
 }
 .hero-icon{
@@ -154,42 +197,7 @@ img{max-width:100%;height:auto;display:block}
 .hero p{color:var(--text-muted);font-size:14px}
 
 /* ============================================================
-   PROGRESS CARD
-   ============================================================ */
-.progress-card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius-card);
-  padding:16px 18px;
-  box-shadow:var(--shadow-card);
-  margin-bottom:16px;
-  animation:fadeUp .5s ease .05s both;
-}
-.progress-top{
-  display:flex;justify-content:space-between;align-items:center;
-  margin-bottom:10px;
-}
-.progress-label{font-size:13px;font-weight:600;color:var(--text-soft)}
-.progress-percent{
-  font-size:13px;font-weight:700;color:var(--primary);
-}
-.progress-track{
-  height:7px;
-  background:var(--surface-soft);
-  border-radius:var(--radius-pill);
-  overflow:hidden;
-}
-.progress-fill{
-  height:100%;width:0%;
-  border-radius:var(--radius-pill);
-  background:linear-gradient(90deg,var(--primary-light),var(--primary),var(--primary-dark));
-  background-size:200% 100%;
-  transition:width .5s cubic-bezier(.4,0,.2,1);
-  animation:shimmer 2.8s linear infinite;
-}
-
-/* ============================================================
-   CARDS (one per section)
+   CARDS
    ============================================================ */
 .card{
   background:var(--surface);
@@ -201,13 +209,13 @@ img{max-width:100%;height:auto;display:block}
   animation:fadeUp .5s ease both;
   overflow:hidden;
 }
-.card:nth-of-type(1){animation-delay:.06s}
-.card:nth-of-type(2){animation-delay:.12s}
-.card:nth-of-type(3){animation-delay:.18s}
-.card:nth-of-type(4){animation-delay:.24s}
-.card:nth-of-type(5){animation-delay:.3s}
-.card:nth-of-type(6){animation-delay:.36s}
-.card:nth-of-type(7){animation-delay:.42s}
+.card:nth-of-type(1){animation-delay:.05s}
+.card:nth-of-type(2){animation-delay:.1s}
+.card:nth-of-type(3){animation-delay:.15s}
+.card:nth-of-type(4){animation-delay:.2s}
+.card:nth-of-type(5){animation-delay:.25s}
+.card:nth-of-type(6){animation-delay:.3s}
+.card:nth-of-type(7){animation-delay:.35s}
 
 .card-head{
   display:flex;align-items:center;gap:12px;
@@ -223,21 +231,58 @@ img{max-width:100%;height:auto;display:block}
   font-size:14px;font-weight:700;
 }
 .card-head h2{
-  font-size:16px;font-weight:700;color:var(--text);
+  font-size:17px;font-weight:700;color:var(--text);
   line-height:1.3;
 }
 
 /* ============================================================
-   SUB-SECTIONS (inside medical history)
+   MEDICAL HISTORY — GROUPED SUB-SECTIONS (Card 2)
    ============================================================ */
-.sub-title{
-  font-size:12px;font-weight:700;
-  color:var(--text-muted);
-  text-transform:uppercase;
-  letter-spacing:.06em;
-  margin:16px 0 10px;
+.med-group{
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px 14px 4px;
+  margin-bottom:14px;
+  transition:border-color var(--t), box-shadow var(--t);
 }
-.sub-title:first-of-type{margin-top:0}
+.med-group:hover{
+  border-color:var(--border-strong);
+  box-shadow:0 3px 12px rgba(15,23,42,.04);
+}
+
+.med-group-head{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px dashed var(--border);
+}
+.med-dot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(13,148,136,.14);
+}
+
+/* Organ-system accent colors */
+.med-cardiac  .med-dot{background:#e11d48;box-shadow:0 0 0 3px rgba(225,29,72,.15)}
+.med-neuro    .med-dot{background:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.med-resp     .med-dot{background:#0284c7;box-shadow:0 0 0 3px rgba(2,132,199,.15)}
+.med-renal    .med-dot{background:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.15)}
+.med-metabolic .med-dot{background:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.15)}
+
+.sub-title,
+.med-group-head .sub-title{
+  font-size:14.5px;
+  font-weight:700;
+  color:var(--text);
+  letter-spacing:0;
+  text-transform:none;
+  margin:0;
+}
 
 /* ============================================================
    FIELDS
@@ -287,7 +332,7 @@ img{max-width:100%;height:auto;display:block}
 html[dir="rtl"] .field select{background-position:left 14px center}
 
 /* ============================================================
-   GRID FOR 2-COLUMN FIELDS
+   GRID
    ============================================================ */
 .grid-2{
   display:grid;
@@ -300,11 +345,11 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 }
 
 /* ============================================================
-   CHIPS (checkbox pills)
+   CHIPS
    ============================================================ */
 .chips{
   display:flex;flex-wrap:wrap;gap:8px;
-  margin-bottom:14px;
+  margin-bottom:12px;
 }
 .chip{
   position:relative;display:inline-flex;cursor:pointer;
@@ -361,7 +406,6 @@ html[dir="rtl"] .field select{background-position:left 14px center}
   pointer-events:none;
 }
 
-/* --- PHOTO GRID: hard ceiling so images can never overflow --- */
 .photo-grid{
   display:grid;
   grid-template-columns:repeat(3,1fr);
@@ -374,7 +418,6 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 @media (min-width:520px){
   .photo-grid{grid-template-columns:repeat(4,1fr)}
 }
-
 .photo-item{
   position:relative;
   width:100%;
@@ -473,7 +516,7 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .vital-badge.danger{background:var(--danger-soft);color:var(--danger-text);display:inline-block}
 
 /* ============================================================
-   SUMMARY (BMI + ASA)
+   SUMMARY
    ============================================================ */
 .summary{
   display:grid;
@@ -669,7 +712,7 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 }
 
 /* ============================================================
-   LOGIN PAGE (reused class from earlier pages)
+   LOGIN PAGE
    ============================================================ */
 .login-card{
   background:var(--surface);
@@ -694,12 +737,24 @@ html[dir="rtl"] .field select{background-position:left 14px center}
 .g-logo{width:18px;height:18px}
 
 /* ============================================================
+   MOBILE TWEAKS
+   ============================================================ */
+@media (max-width:520px){
+  body{padding-top:106px}
+  .top-dock-inner{padding:7px 12px 9px}
+  .page{padding:0 12px}
+  .card{padding:16px 14px 4px}
+  .med-group{padding:12px 12px 2px}
+  .hero h1{font-size:20px}
+}
+
+/* ============================================================
    PRINT
    ============================================================ */
 @media print{
-  body{background:#fff;padding-bottom:0}
-  .lang-bar,.bottom-bar,.hero-icon,.success-overlay,
-  .photo-add,.photo-remove,.photo-hint,.progress-card,.autosave{
+  body{background:#fff;padding-top:0;padding-bottom:0}
+  .top-dock,.bottom-bar,.hero-icon,.success-overlay,
+  .photo-add,.photo-remove,.photo-hint,.autosave{
     display:none!important;
   }
   .card{
