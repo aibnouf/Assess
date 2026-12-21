@@ -1,5 +1,6 @@
 // ============================================================
 // config.js — SINGLE SOURCE OF TRUTH
+// Edit only this file when credentials or limits change.
 // ============================================================
 
 export const CONFIG = {
@@ -20,48 +21,43 @@ export const CONFIG = {
     enabled:       true,
   },
 
-  // ---------- Cloudinary (FREE photo upload, replaces Firebase Storage) ----------
+  // ---------- Cloudinary (Free medication photo upload) ----------
   cloudinary: {
-    cloudName:    "cayoqyqp",       // From your screenshot top-left
-    uploadPreset: "patient_meds",   // Unsigned preset you created
-    folder:       "assessments",    // Optional folder
+    cloudName:    "cayoqyqp",
+    uploadPreset: "patient_meds",
+    folder:       "assessments",
     enabled:      true,
   },
 
   // ---------- Doctor authorization ----------
-doctors: {
-  // Put your main doctor email(s) here — auto-approved instantly.
-  // Must match the email list in Firestore Rules (Step 3).
-  adminEmails: ["abdulrhmanibnouf@gmail.com"],
-
-  customClaim: "doctor",
-  collection:  "doctors",
-},
+  doctors: {
+    allowedDomains: ["ibnouf.me", "gmail.com"],
+    customClaim:    "doctor",
+  },
 
   // ---------- Firestore collections ----------
   firestore: {
     assessments:    "assessments",
-    accessRequests: "accessRequests",
     dashboardLimit: 500,
   },
 
-  // ---------- Photo settings ----------
+  // ---------- Photo / Storage settings ----------
   storage: {
-    photoLimit:      4,
-    photoMaxDim:     1280,
-    photoQuality:    0.82,
-    photoMaxBytes:   2 * 1024 * 1024,
+    photoLimit:    4,
+    photoMaxDim:   1280,
+    photoQuality:  0.82,
+    photoMaxBytes: 2 * 1024 * 1024,
   },
 
   // ---------- Form behavior ----------
   form: {
-    defaultLang:       "ar",
-    rtlLanguages:      ["ar","ur"],
-    autosaveDelayMs:   400,
-    autosaveToastMs:   1600,
-    successOverlayMs:  2800,
-    draftStorageKey:   "assess_draft_v2",
-    langStorageKey:    "assess_lang",
+    defaultLang:      "ar",
+    rtlLanguages:     ["ar", "ur"],
+    autosaveDelayMs:  400,
+    autosaveToastMs:  1600,
+    successOverlayMs: 2800,
+    draftStorageKey:  "assess_draft_v2",
+    langStorageKey:   "assess_lang",
   },
 
   // ---------- Vital signs ranges ----------
@@ -92,14 +88,14 @@ doctors: {
 };
 
 // ============================================================
-// GA4 bootstrap
+// GA4 bootstrap helper
 // ============================================================
 export function bootAnalytics() {
   if (!CONFIG.ga4.enabled || !CONFIG.ga4.measurementId) return;
   const id = CONFIG.ga4.measurementId;
 
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag = function () { window.dataLayer.push(arguments); };
   window.gtag('js', new Date());
   window.gtag('config', id);
 
@@ -110,7 +106,7 @@ export function bootAnalytics() {
 }
 
 // ============================================================
-// Firebase bootstrap helper (Firestore + Auth only; NO Storage)
+// Firebase bootstrap helper
 // ============================================================
 export function bootFirebase({ withAuth = false, withFirestore = false } = {}) {
   if (!window.firebase) {
