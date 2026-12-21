@@ -9,18 +9,18 @@ export const CONFIG = {
   // ---------- Firebase ----------
   // Copy from Firebase Console → Project settings → General → Web app
   firebase: {
-    apiKey:            "YOUR_API_KEY",
-    authDomain:        "YOUR_PROJECT.firebaseapp.com",
-    projectId:         "YOUR_PROJECT_ID",
-    storageBucket:     "YOUR_PROJECT.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId:             "YOUR_APP_ID",
+    apiKey:            "AIzaSyAfsIyKmv41o033skKL2CLpUsoX39L5a_g",
+    authDomain:        "mywebsites-ibnoufme.firebaseapp.com",
+    projectId:         "mywebsites-ibnoufme",
+    storageBucket:     "mywebsites-ibnoufme.firebasestorage.app",
+    messagingSenderId: "981810520926",
+    appId:             "1:981810520926:web:d6184e61b458f10d9be5cf",
   },
 
   // ---------- Google Analytics 4 ----------
   // Admin → Data Streams → Web → Measurement ID (starts with G-)
   ga4: {
-    measurementId: "G-XXXXXXXXXX",
+    measurementId: "G-G6B99F0XNZ",
     enabled:       true,   // set false to disable tracking globally
   },
 
