@@ -41,6 +41,7 @@ doctors: {
   // ---------- Firestore collections ----------
   firestore: {
     assessments:    "assessments",
+    accessRequests: "accessRequests",
     dashboardLimit: 500,
   },
 
