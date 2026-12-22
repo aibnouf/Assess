@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
 <meta name="robots" content="noindex, nofollow">
-<title>Review Access Request — Anaesthesia Clinic</title>
+<title>Review Access Request — Ibnouf Clinic</title>
 
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
   html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch}
   body{margin:0;padding:0;background:linear-gradient(160deg,#eaf3f4 0%,#e2f1f2 50%,#e8f3ff 100%);font-family:'Inter',system-ui,-apple-system,sans-serif;color:#0f172a}
   .shell{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:28px 16px;box-sizing:border-box}
-  .card{width:100%;max-width:440px;background:#fff;border:1px solid #e5eaf0;border-radius:24px;padding:28px 24px 22px;text-align:center;box-shadow:0 2px 10px rgba(15,23,42,.04),0 14px 40px rgba(13,148,136,.12)}
+  .card{width:100%;max-width:440px;background:#fff;border:1px solid #e5eaf0;border-radius:24px;padding:28px 24px 22px;text-align:center;box-shadow:0 2px 10px rgba(15,23,42,.04),0 14px 40px rgba(13,148,136,.12);box-sizing:border-box}
   .logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(135deg,#14b8a6,#0d9488);display:grid;place-items:center;font-size:30px;color:#fff;box-shadow:0 12px 28px rgba(13,148,136,.30)}
   h1{font-size:21px;font-weight:700;margin:0 0 8px}
   .sub{color:#64748b;font-size:13.5px;margin:0 0 20px;line-height:1.5}
@@ -29,13 +29,18 @@
   .info-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px}
   .info-row .k{color:#64748b;font-weight:500}
   .info-row .v{color:#0f172a;font-weight:600;word-break:break-word;text-align:right}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;min-height:48px;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;min-height:48px;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-sizing:border-box}
   .btn-primary{background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;box-shadow:0 4px 14px rgba(13,148,136,.28)}
-  .btn-danger{background:#fee2e2;color:#7f1d1d;border:1.5px solid #fecaca}
   .btn-google{background:#fff;color:#0f172a;border:1.5px solid #cfd8e3;box-shadow:0 2px 6px rgba(15,23,42,.04)}
   .btn-google:hover{border-color:#0d9488}
   .btn-gray{background:#f1f5f9;color:#475569}
   .g-logo{width:18px;height:18px}
+  .divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:#64748b;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:#e5eaf0}
+  .field{text-align:left;margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:5px}
+  .field input{width:100%;padding:12px 14px;border:1.5px solid #e5eaf0;border-radius:12px;font-family:inherit;font-size:16px;background:#fff;color:#0f172a;box-sizing:border-box}
+  .field input:focus{outline:none;border-color:#0d9488;box-shadow:0 0 0 4px rgba(13,148,136,.14)}
   .msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.45;display:none}
   .msg.show{display:block}
   .msg.ok{background:#d1fae5;color:#065f46;border:1px solid rgba(16,185,129,.3)}
@@ -66,7 +71,7 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const TOKEN  = (params.get('t') || '').trim();
-  const ACTION = (params.get('a') || '').trim().toLowerCase(); // approve | reject
+  const ACTION = (params.get('a') || '').trim().toLowerCase();
 
   const DOCTORS_COLL  = CONFIG.firestore.doctors;
   const REQUESTS_COLL = CONFIG.firestore.accessRequests;
@@ -117,7 +122,7 @@
   function showNeedsAdmin(msgText) {
     $('icon').textContent = '🔔';
     $('title').textContent = 'Admin Sign-In Required';
-    $('subtitle').textContent = msgText || 'Please sign in with your admin Google account to process this request.';
+    $('subtitle').textContent = msgText || 'Sign in with your admin account to process this request.';
     $('info').innerHTML = '';
     $('actions').innerHTML = `
       <button class="btn btn-google" id="googleBtn">
@@ -129,37 +134,76 @@
         </svg>
         Sign in with Google
       </button>
+
+      <div class="divider"><span>or use email</span></div>
+
+      <form id="adminEmailForm" novalidate autocomplete="on">
+        <div class="field">
+          <label for="adminEmail">Admin Email</label>
+          <input id="adminEmail" type="email" inputmode="email" autocomplete="email" required placeholder="administration@ibnouf.me">
+        </div>
+        <div class="field">
+          <label for="adminPassword">Password</label>
+          <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" id="emailSignInBtn">Sign In</button>
+      </form>
+
       <button class="btn btn-gray" onclick="location.href='${esc(ROUTE_LOGIN)}'">Back to Login</button>
     `;
 
+    // Google sign-in handler
     $('googleBtn').addEventListener('click', async () => {
       setMsg('');
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
       try {
         if (isMobile) {
           await auth.signInWithRedirect(provider);
           return;
         }
         const res = await auth.signInWithPopup(provider);
-        if (res && res.user) {
-          await handleSignedInUser(res.user);
-        }
+        if (res && res.user) await handleSignedInUser(res.user);
       } catch (err) {
         console.error(err);
         if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
-          try {
-            await auth.signInWithRedirect(provider);
-            return;
-          } catch (e2) {
-            setMsg('Google sign-in failed: ' + e2.message, 'error');
-          }
+          try { await auth.signInWithRedirect(provider); return; }
+          catch (e2) { setMsg('Google sign-in failed: ' + e2.message, 'error'); }
         } else {
           setMsg('Google sign-in failed: ' + err.message, 'error');
         }
+      }
+    });
+
+    // Email/password sign-in handler
+    $('adminEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg('');
+      const email = ($('adminEmail').value || '').trim().toLowerCase();
+      const pass  = $('adminPassword').value || '';
+
+      if (!email || email.indexOf('@') < 1 || pass.length < 6) {
+        setMsg('Enter a valid email and password.', 'error');
+        return;
+      }
+
+      const btn = $('emailSignInBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Signing in…';
+
+      try {
+        const res = await auth.signInWithEmailAndPassword(email, pass);
+        await handleSignedInUser(res.user);
+      } catch (err) {
+        console.error(err);
+        let msg = 'Sign-in failed.';
+        if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') msg = 'Incorrect email or password.';
+        else if (err.code === 'auth/user-not-found') msg = 'No account found with this email.';
+        else if (err.code === 'auth/too-many-requests') msg = 'Too many attempts. Try later.';
+        setMsg(msg, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
       }
     });
   }
@@ -177,7 +221,6 @@
       return;
     }
 
-    // Admin confirmed — load request
     $('icon').textContent = '🔔';
     $('title').textContent = 'Loading request…';
     $('subtitle').textContent = '';
@@ -309,7 +352,6 @@
       return;
     }
 
-    // 1) Check redirect result FIRST (mobile login return)
     try {
       const redirectRes = await auth.getRedirectResult();
       if (redirectRes && redirectRes.user) {
@@ -320,7 +362,6 @@
       console.warn('getRedirectResult error:', e);
     }
 
-    // 2) Wait for current auth state
     const user = await new Promise((resolve) => {
       const unsub = auth.onAuthStateChanged((u) => {
         unsub();
