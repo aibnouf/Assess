@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d9488">
 <meta name="robots" content="noindex, nofollow">
-<title>Patient Assessments — Ibnouf Clinic</title>
+<title>Patient Assessments — Anaesthesia Clinic</title>
 
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./favicon.svg">
@@ -15,303 +15,138 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=4">
 
-<!-- Firebase SDKs (compat) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
 <style>
-  body{
-    padding:0;
-    padding-bottom:40px;
-    background:#eaf3f4;
-  }
-  .dash-wrap{
-    max-width:1280px;
-    margin:0 auto;
-    padding:24px 20px 60px;
-  }
+  body{padding:0;padding-bottom:40px;background:#eaf3f4}
+  .dash-wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+  .dash-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  .dash-header h1{font-size:24px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .dash-header .who{color:var(--text-muted);font-size:14px;margin-top:2px}
+  .live-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok-text);font-weight:600;margin-left:8px}
+  .live-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .header-actions{display:flex;gap:10px;flex-wrap:wrap}
 
-  .dash-header{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:16px;
-    flex-wrap:wrap;
-    margin-bottom:24px;
-  }
-  .dash-header h1{
-    font-size:24px;
-    font-weight:700;
-    display:flex;
-    align-items:center;
-    gap:6px;
-  }
-  .dash-header .who{
-    color:var(--text-muted);
-    font-size:14px;
-    margin-top:2px;
-  }
-  .live-dot{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    font-size:12px;
-    color:var(--ok-text);
-    font-weight:600;
-    margin-left:8px;
-  }
-  .live-dot::before{
-    content:'';
-    width:8px;
-    height:8px;
-    border-radius:50%;
-    background:var(--ok);
-  }
-
-  .stats{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-    gap:14px;
-    margin-bottom:24px;
-  }
-  .stat{
-    background:var(--surface);
-    border-radius:var(--radius-card);
-    padding:20px;
-    box-shadow:var(--shadow-card);
-    border:1px solid var(--border);
-  }
-  .stat .label{
-    font-size:13px;
-    color:var(--text-muted);
-    font-weight:500;
-    margin-bottom:6px;
-  }
-  .stat .value{
-    font-size:32px;
-    font-weight:700;
-    color:var(--text);
-    line-height:1.1;
-  }
-  .stat .value.primary{
-    color:var(--primary);
-  }
-
-  .toolbar{
-    display:flex;
-    gap:12px;
-    flex-wrap:wrap;
-    margin-bottom:16px;
-    align-items:center;
-  }
-  .toolbar input{
-    flex:1;
-    min-width:200px;
-    padding:12px 16px;
-    border:1.5px solid var(--border);
-    border-radius:var(--radius-md);
-    font-size:15px;
-    font-family:inherit;
-    background:var(--surface);
-    transition:border-color var(--t),box-shadow var(--t);
-  }
-  .toolbar input:focus{
-    outline:none;
-    border-color:var(--primary);
-    box-shadow:0 0 0 4px var(--primary-glow);
-  }
-
-  .table-wrap{
-    background:var(--surface);
-    border-radius:var(--radius-card);
-    overflow:hidden;
-    box-shadow:var(--shadow-card);
-    border:1px solid var(--border);
-  }
-  table{
-    width:100%;
-    border-collapse:collapse;
-  }
-  thead th{
-    background:var(--surface-soft);
-    padding:12px 14px;
-    text-align:left;
-    font-size:13px;
-    font-weight:600;
-    color:var(--text-soft);
-    border-bottom:1px solid var(--border);
-    position:sticky;
-    top:0;
-    z-index:2;
-  }
-  tbody td{
-    padding:12px 14px;
-    border-bottom:1px solid var(--border);
-    font-size:14px;
-    vertical-align:top;
-    max-width:220px;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-  tbody tr{
-    cursor:pointer;
-    transition:background var(--t);
-  }
-  tbody tr:hover{
-    background:var(--primary-soft);
-  }
-  tbody tr.new{
-    background:#f0fdf4;
-  }
-
-  .badge{
-    display:inline-block;
-    padding:3px 10px;
-    border-radius:999px;
-    font-size:11px;
-    font-weight:600;
-  }
-  .badge.yes{
-    background:var(--ok-soft);
-    color:var(--ok-text);
-  }
-  .badge.no{
-    background:var(--danger-soft);
-    color:var(--danger-text);
-  }
-  .badge.pill{
-    background:var(--primary-soft);
-    color:var(--primary-dark);
-  }
-
-  .empty{
-    text-align:center;
-    padding:60px 20px;
-    color:var(--text-muted);
-  }
-  .empty .icon{
-    font-size:48px;
-    margin-bottom:12px;
-    opacity:.6;
-  }
-  .loading{
-    text-align:center;
-    padding:60px 20px;
-    color:var(--text-muted);
-  }
-  .error-box{
-    background:var(--danger-soft);
-    color:var(--danger-text);
-    padding:16px;
-    border-radius:12px;
-    margin:20px;
-    white-space:pre-wrap;
-    font-size:14px;
-  }
-
-  /* Modal */
-  .modal-bg{
-    position:fixed;
-    inset:0;
-    background:rgba(15,23,42,.5);
+  .pending-banner{
     display:none;
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-    z-index:50;
-  }
-  .modal-bg.show{display:flex}
-  .modal{
-    background:var(--surface);
-    border-radius:24px;
-    max-width:680px;
-    width:100%;
-    max-height:85vh;
-    overflow-y:auto;
-    box-shadow:0 24px 60px rgba(15,23,42,.35);
-  }
-  .modal-head{
-    padding:22px 24px;
-    border-bottom:1px solid var(--border);
-    display:flex;
+    background:linear-gradient(135deg,#fef3c7,#fde68a);
+    border:1.5px solid #f59e0b;
+    border-radius:16px;
+    padding:14px 18px;
+    margin-bottom:20px;
     align-items:center;
     justify-content:space-between;
-    position:sticky;
-    top:0;
-    background:var(--surface);
-    z-index:1;
+    gap:12px;
   }
-  .modal-head h2{
-    font-size:19px;
-    font-weight:700;
+  .pending-banner.show{display:flex}
+  .pending-banner-text{font-size:14px;font-weight:600;color:#78350f}
+  .pending-banner button{
+    padding:8px 16px;border:none;border-radius:10px;
+    background:#78350f;color:#fff;font-family:inherit;
+    font-size:13px;font-weight:600;cursor:pointer;
   }
-  .modal-close{
-    background:none;
-    border:none;
-    font-size:22px;
-    color:var(--text-muted);
-    cursor:pointer;
-    padding:4px 8px;
-    border-radius:8px;
-  }
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+  .stat{background:var(--surface);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);border:1px solid var(--border)}
+  .stat .label{font-size:13px;color:var(--text-muted);font-weight:500;margin-bottom:6px}
+  .stat .value{font-size:32px;font-weight:700;color:var(--text);line-height:1.1}
+  .stat .value.primary{color:var(--primary)}
+
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .toolbar input{flex:1;min-width:200px;padding:12px 16px;border:1.5px solid var(--border);border-radius:var(--radius-md);font-size:15px;font-family:inherit;background:var(--surface)}
+  .toolbar input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-glow)}
+
+  .table-wrap{background:var(--surface);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow-card);border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse}
+  thead th{background:var(--surface-soft);padding:12px 14px;text-align:left;font-size:13px;font-weight:600;color:var(--text-soft);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:14px;vertical-align:top;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tbody tr{cursor:pointer;transition:background var(--t)}
+  tbody tr:hover{background:var(--primary-soft)}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+  .badge.yes{background:var(--ok-soft);color:var(--ok-text)}
+  .badge.no{background:var(--danger-soft);color:var(--danger-text)}
+  .badge.pill{background:var(--primary-soft);color:var(--primary-dark)}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
+  .empty .icon{font-size:48px;margin-bottom:12px;opacity:.6}
+  .loading{text-align:center;padding:60px 20px;color:var(--text-muted)}
+  .error-box{background:var(--danger-soft);color:var(--danger-text);padding:16px;border-radius:12px;margin:20px;white-space:pre-wrap;font-size:14px}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--surface);border-radius:24px;max-width:680px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(15,23,42,.35)}
+  .modal-head{padding:22px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1}
+  .modal-head h2{font-size:19px;font-weight:700}
+  .modal-close{background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:4px 8px;border-radius:8px}
   .modal-close:hover{background:var(--surface-soft)}
-
   .modal-body{padding:22px 24px}
-  .detail-row{
-    display:grid;
-    grid-template-columns:160px 1fr;
-    gap:16px;
-    padding:12px 0;
-    border-bottom:1px solid var(--border);
-  }
-  .detail-row:last-child{border-bottom:none}
-  .detail-row .k{
-    font-size:13px;
-    color:var(--text-muted);
-    font-weight:500;
-  }
-  .detail-row .v{
-    font-size:14px;
-    color:var(--text);
-    word-break:break-word;
-    white-space:pre-wrap;
-  }
 
-  .photo-strip{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-    margin-top:6px;
-  }
+  .detail-row{display:grid;grid-template-columns:160px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .detail-row:last-child{border-bottom:none}
+  .detail-row .k{font-size:13px;color:var(--text-muted);font-weight:500}
+  .detail-row .v{font-size:14px;color:var(--text);word-break:break-word;white-space:pre-wrap}
+  .photo-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
   .photo-strip a{display:block}
-  .photo-strip img{
-    width:90px;
-    height:90px;
-    object-fit:cover;
-    border-radius:10px;
-    border:1px solid var(--border);
+  .photo-strip img{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+
+  /* Admin panels */
+  .admin-section{margin-bottom:20px;padding:16px;background:var(--surface-soft);border-radius:14px;border:1px solid var(--border)}
+  .admin-section-title{font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .add-doctor-form{display:flex;gap:8px;margin-bottom:8px}
+  .add-doctor-form input{flex:1;padding:11px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;min-width:0}
+  .add-doctor-form input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)}
+  .add-doctor-form button{padding:11px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px}
+  .add-doctor-form button:disabled{opacity:.6;cursor:wait}
+  .admin-hint{font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px}
+  .admin-msg{display:none;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.45;margin-bottom:12px}
+  .admin-msg.show{display:block}
+  .admin-msg.ok{background:var(--ok-soft);color:var(--ok-text);border:1px solid rgba(16,185,129,.3)}
+  .admin-msg.error{background:var(--danger-soft);color:var(--danger-text);border:1px solid rgba(239,68,68,.25)}
+  .admin-msg.info{background:var(--primary-soft);color:var(--primary-dark);border:1px solid rgba(13,148,136,.25)}
+
+  .doctor-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);margin-bottom:6px}
+  .doctor-row:last-child{margin-bottom:0}
+  .doctor-info{min-width:0;flex:1}
+  .doctor-email{font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doctor-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .doctor-badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .doctor-badge.admin{background:#fef3c7;color:#78350f}
+  .doctor-badge.default{background:var(--primary-soft);color:var(--primary-dark)}
+  .doctor-badge.active{background:var(--ok-soft);color:var(--ok-text)}
+  .doctor-badge.inactive{background:var(--danger-soft);color:var(--danger-text)}
+  .doctor-badge.pending{background:#fef3c7;color:#78350f}
+  .doctor-actions{display:flex;gap:6px;flex-shrink:0}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--border);background:#fff;border-radius:8px;cursor:pointer;font-size:15px;display:grid;place-items:center;transition:all .15s}
+  .icon-btn:hover{background:var(--surface-soft);border-color:var(--border-strong)}
+  .icon-btn.danger:hover{background:var(--danger-soft);border-color:var(--danger);color:var(--danger-text)}
+  .icon-btn.approve:hover{background:var(--ok-soft);border-color:var(--ok);color:var(--ok-text)}
+  .icon-btn:disabled{opacity:.35;cursor:not-allowed}
+
+  .pending-row{padding:12px;border-radius:10px;background:#fff;border:1.5px solid #f59e0b;margin-bottom:8px}
+  .pending-row:last-child{margin-bottom:0}
+  .pending-row-info{margin-bottom:10px}
+  .pending-row-actions{display:flex;gap:8px}
+  .pending-row-actions button{
+    flex:1;padding:9px 12px;border-radius:9px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;min-height:40px;
   }
+  .btn-approve{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none}
+  .btn-approve:hover{opacity:.92}
+  .btn-reject{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+  .btn-reject:hover{background:#fecaca}
+  .pending-empty{padding:20px;text-align:center;color:var(--text-muted);font-size:13px}
 
   @media (max-width:768px){
     thead{display:none}
     tbody,tr,td{display:block;width:100%}
     tbody tr{border-bottom:2px solid var(--border);padding:10px 0}
-    tbody td{
-      border-bottom:none;
-      padding:6px 14px;
-      max-width:none;
-      white-space:normal;
-    }
-    tbody td::before{
-      content:attr(data-label)': ';
-      font-weight:600;
-      color:var(--text-muted);
-      display:inline-block;
-      margin-right:6px;
-    }
+    tbody td{border-bottom:none;padding:6px 14px;max-width:none;white-space:normal}
+    tbody td::before{content:attr(data-label)': ';font-weight:600;color:var(--text-muted);display:inline-block;margin-right:6px}
     .detail-row{grid-template-columns:1fr;gap:4px}
+    .add-doctor-form{flex-direction:column}
+    .add-doctor-form button{width:100%}
   }
 </style>
 </head>
@@ -323,29 +158,23 @@
       <h1>Patient Assessments <span class="live-dot">Live</span></h1>
       <div class="who" id="who"></div>
     </div>
-    <div style="display:flex;gap:10px">
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="manageDoctorsBtn" style="display:none">👥 Manage Doctors</button>
       <button class="btn btn-ghost" id="exportBtn">⬇ Export CSV</button>
       <button class="btn btn-ghost" id="logoutBtn">Logout</button>
     </div>
   </div>
 
+  <div class="pending-banner" id="pendingBanner">
+    <span class="pending-banner-text" id="pendingBannerText"></span>
+    <button id="pendingBannerBtn">Review</button>
+  </div>
+
   <div class="stats">
-    <div class="stat">
-      <div class="label">Today</div>
-      <div class="value primary" id="statToday">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">Total</div>
-      <div class="value" id="statTotal">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">Consent Given</div>
-      <div class="value" id="statConsent">0</div>
-    </div>
-    <div class="stat">
-      <div class="label">With Photos</div>
-      <div class="value" id="statPhotos">0</div>
-    </div>
+    <div class="stat"><div class="label">Today</div><div class="value primary" id="statToday">0</div></div>
+    <div class="stat"><div class="label">Total</div><div class="value" id="statTotal">0</div></div>
+    <div class="stat"><div class="label">Consent Given</div><div class="value" id="statConsent">0</div></div>
+    <div class="stat"><div class="label">With Photos</div><div class="value" id="statPhotos">0</div></div>
   </div>
 
   <div class="toolbar">
@@ -361,14 +190,8 @@
     <table id="table" style="display:none">
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Name</th>
-          <th>Age</th>
-          <th>Sex</th>
-          <th>ASA</th>
-          <th>Photos</th>
-          <th>Consent</th>
-          <th>Lang</th>
+          <th>Date</th><th>Name</th><th>Age</th><th>Sex</th>
+          <th>ASA</th><th>Photos</th><th>Consent</th><th>Lang</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -376,7 +199,6 @@
   </div>
 </div>
 
-<!-- Detail Modal -->
 <div class="modal-bg" id="modalBg">
   <div class="modal">
     <div class="modal-head">
@@ -387,105 +209,147 @@
   </div>
 </div>
 
+<div class="modal-bg" id="adminModalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>👥 Manage Doctors</h2>
+      <button class="modal-close" id="adminModalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="admin-section">
+        <div class="admin-section-title">🔔 Pending requests</div>
+        <div id="pendingList">
+          <div class="pending-empty">Loading…</div>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title">➕ Add a doctor</div>
+        <div class="add-doctor-form">
+          <input type="email" id="newDoctorEmail" placeholder="doctor@example.com" inputmode="email" autocomplete="off">
+          <button type="button" id="addDoctorBtn">Add & Send Invite</button>
+        </div>
+        <div class="admin-hint">
+          Auto-approved as soon as added. If a Firebase account exists, a set-password email is sent. Otherwise ask the doctor to sign up once at login — they will be auto-approved.
+        </div>
+        <div class="admin-msg" id="adminMsg"></div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section-title">📋 Current doctors</div>
+        <div id="doctorsList">
+          <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 <script type="module">
   import { CONFIG, bootAnalytics, bootFirebase } from './config.js';
-
   bootAnalytics();
 
-  const $  = (id)  => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
 
-  // ---------- All config comes from config.js ----------
   const CLAIM        = CONFIG.doctors.customClaim;
   const COLL         = CONFIG.firestore.assessments;
   const DOCTORS_COLL = CONFIG.firestore.doctors;
+  const REQUESTS_COLL = CONFIG.firestore.accessRequests;
   const LIMIT        = CONFIG.firestore.dashboardLimit;
   const ROUTE_LOGIN  = CONFIG.routes.doctorLogin;
   const REALTIME     = CONFIG.features.realtimeLive;
   const EXPORT_CSV   = CONFIG.features.exportCSV;
-  const DEFAULT_DOCTORS = (CONFIG.doctors.defaultDoctors || [])
-    .map((e) => String(e).trim().toLowerCase());
+  const DEFAULT_DOCTORS = (CONFIG.doctors.defaultDoctors || []).map(e => String(e).trim().toLowerCase());
+  const ADMIN_EMAILS    = (CONFIG.doctors.adminEmails    || []).map(e => String(e).trim().toLowerCase());
 
   if (!COLL) {
-    $('loading').innerHTML =
-      '<div class="error-box">CONFIG.firestore.assessments is missing in config.js</div>';
+    $('loading').innerHTML = '<div class="error-box">CONFIG.firestore.assessments missing</div>';
     throw new Error('Missing CONFIG.firestore.assessments');
   }
 
-  let auth = null;
-  let db = null;
-
+  let auth, db;
   try {
     const fb = bootFirebase({ withAuth: true, withFirestore: true });
-    auth = fb.auth;
-    db = fb.db;
+    auth = fb.auth; db = fb.db;
   } catch (e) {
-    $('loading').innerHTML =
-      '<div class="error-box">Firebase init error: ' + e.message + '</div>';
+    $('loading').innerHTML = '<div class="error-box">Firebase init error: ' + e.message + '</div>';
     throw e;
   }
 
   let allData = [];
+  let currentUser = null;
+  let isAdmin = false;
 
-  function normalizeEmail(e) {
-    return String(e || '').trim().toLowerCase();
-  }
+  function normalizeEmail(e){ return String(e || '').trim().toLowerCase(); }
+  function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 
   async function isAuthorized(user) {
     const email = normalizeEmail(user.email);
-
-    // 1) Always-approved email(s) from config.js
     if (DEFAULT_DOCTORS.includes(email)) return true;
-
-    // 2) Custom claim from config.js
     try {
       const tok = await user.getIdTokenResult(true);
       if (tok.claims && tok.claims[CLAIM] === true) return true;
-    } catch (e) { /* ignore */ }
-
-    // 3) Optional Firestore allowlist
+    } catch (e) {}
     if (email && db && DOCTORS_COLL) {
       try {
         const snap = await db.collection(DOCTORS_COLL).doc(email).get();
         if (snap.exists && (snap.data() || {}).active !== false) return true;
-      } catch (e) { /* ignore */ }
+      } catch (e) {}
     }
-
     return false;
   }
 
-  // ---------- Auth guard ----------
   auth.onAuthStateChanged(async (user) => {
-    if (!user) {
-      location.href = ROUTE_LOGIN;
-      return;
-    }
-
+    if (!user) { location.href = ROUTE_LOGIN; return; }
     const ok = await isAuthorized(user);
-    if (!ok) {
-      await auth.signOut();
-      location.href = ROUTE_LOGIN;
-      return;
+    if (!ok) { await auth.signOut(); location.href = ROUTE_LOGIN; return; }
+
+    currentUser = user;
+    const email = normalizeEmail(user.email);
+    isAdmin = ADMIN_EMAILS.includes(email);
+    $('who').textContent = user.email + (isAdmin ? ' · Admin' : '');
+
+    if (isAdmin) {
+      $('manageDoctorsBtn').style.display = 'inline-flex';
+      $('manageDoctorsBtn').addEventListener('click', openAdminPanel);
+      startPendingListener();
     }
 
-    $('who').textContent = user.email;
     startListener();
   });
 
-  // ---------- Data ----------
+  // ---------- Pending requests banner (admin) ----------
+  let pendingUnsub = null;
+  function startPendingListener() {
+    if (!REQUESTS_COLL) return;
+    try {
+      const q = db.collection(REQUESTS_COLL).where('status', '==', 'pending');
+      pendingUnsub = q.onSnapshot((snap) => {
+        const count = snap.size;
+        const banner = $('pendingBanner');
+        if (count > 0) {
+          banner.classList.add('show');
+          $('pendingBannerText').textContent =
+            `🔔 ${count} pending access request${count === 1 ? '' : 's'}`;
+        } else {
+          banner.classList.remove('show');
+        }
+      }, (err) => console.warn('Pending listener error:', err));
+    } catch (e) { console.warn(e); }
+  }
+
+  $('pendingBannerBtn').addEventListener('click', openAdminPanel);
+
+  // ---------- Assessments ----------
   function startListener() {
     try {
       const q = db.collection(COLL).orderBy('createdAt', 'desc').limit(LIMIT);
-
-      if (REALTIME) {
-        q.onSnapshot(handleSnapshot, handleError);
-      } else {
-        q.get().then(handleSnapshot).catch(handleError);
-      }
-    } catch (err) {
-      handleError(err);
-    }
+      if (REALTIME) q.onSnapshot(handleSnapshot, handleError);
+      else q.get().then(handleSnapshot).catch(handleError);
+    } catch (err) { handleError(err); }
   }
-
   function handleSnapshot(snap) {
     const docs = [];
     snap.forEach((doc) => {
@@ -493,26 +357,18 @@
       docs.push({ id: doc.id, ...d, _ts: d.createdAt?.toDate?.() || null });
     });
     allData = docs;
-
     $('loading').style.display = 'none';
     if (docs.length === 0) {
-      $('empty').style.display = 'block';
-      $('table').style.display = 'none';
+      $('empty').style.display = 'block'; $('table').style.display = 'none';
     } else {
-      $('empty').style.display = 'none';
-      $('table').style.display = 'table';
-      render();
+      $('empty').style.display = 'none'; $('table').style.display = 'table'; render();
     }
     updateStats();
   }
-
   function handleError(err) {
     console.error(err);
-    $('loading').innerHTML =
-      '<div class="error-box">Firestore error: ' + err.message + '</div>';
+    $('loading').innerHTML = '<div class="error-box">Firestore error: ' + esc(err.message) + '</div>';
   }
-
-  // ---------- Render table ----------
   function render() {
     const filter = $('search').value.toLowerCase().trim();
     const filtered = filter
@@ -520,10 +376,7 @@
           [d.fullName, d.medications, d.otherMedical, d.allergies, d.fileNumber, d.contact]
             .some((f) => (f || '').toString().toLowerCase().includes(filter)))
       : allData;
-
-    const tbody = $('tbody');
-    tbody.innerHTML = '';
-
+    const tbody = $('tbody'); tbody.innerHTML = '';
     filtered.forEach((d) => {
       const tr = document.createElement('tr');
       const date = d._ts ? d._ts.toLocaleString() : '—';
@@ -543,21 +396,13 @@
       tbody.appendChild(tr);
     });
   }
-
-  function esc(s) {
-    const d = document.createElement('div');
-    d.textContent = s == null ? '' : String(s);
-    return d.innerHTML;
-  }
-
-  // ---------- Stats ----------
   function updateStats() {
     const now = new Date();
     const today = allData.filter((d) => {
       if (!d._ts) return false;
       const t = d._ts;
-      return t.getDate()     === now.getDate()
-          && t.getMonth()    === now.getMonth()
+      return t.getDate() === now.getDate()
+          && t.getMonth() === now.getMonth()
           && t.getFullYear() === now.getFullYear();
     });
     $('statToday').textContent   = today.length;
@@ -566,42 +411,28 @@
     $('statPhotos').textContent  = allData.filter((d) => d.medicationPhotoCount > 0).length;
   }
 
-  // ---------- Modal ----------
   const FIELD_LABELS = {
-    fullName: 'Name', age: 'Age', sex: 'Sex',
-    weight: 'Weight (kg)', height: 'Height (cm)',
-    contact: 'Phone', fileNumber: 'File No.',
-    assessmentDate: 'Assessment Date',
-    hypertension: 'Hypertension', cad: 'CAD',
-    heartFailure: 'Heart Failure', atrialFib: 'Atrial Fib',
-    murmur: 'Murmur', stroke: 'Previous Stroke',
-    carotidBruit: 'Carotid Bruit', copd: 'COPD/Asthma',
-    sleepApnea: 'Sleep Apnea', ckd: 'CKD',
-    liverDisease: 'Liver Disease',
-    bleedingDisorder: 'Bleeding Disorder',
-    anticoagulants: 'Anticoagulants', diabetes: 'Diabetes',
-    gerd: 'GERD', familyMH: 'Family History MH',
-    otherMedical: 'Other Medical',
-    chestPain: 'Chest Pain', palpitations: 'Palpitations',
-    dyspnea: 'Dyspnea', syncope: 'Syncope',
-    fatigue: 'Fatigue', noSymptoms: 'No Symptoms',
-    medications: 'Medications', allergies: 'Allergies',
-    smoking: 'Smoking', alcohol: 'Alcohol',
-    npoStatus: 'NPO Status', dental: 'Dental',
-    surgicalHistory: 'Surgical History',
-    prevAnesthesia: 'Previous Anesthesia',
-    bpSystolic: 'BP Systolic', bpDiastolic: 'BP Diastolic',
-    heartRate: 'Heart Rate', respRate: 'Resp Rate',
-    spo2: 'SpO2', temperature: 'Temperature',
-    bmi: 'BMI', asaClass: 'ASA Class',
-    consent: 'Research Consent', lang: 'Language'
+    fullName:'Name', age:'Age', sex:'Sex', weight:'Weight (kg)', height:'Height (cm)',
+    contact:'Phone', fileNumber:'File No.', assessmentDate:'Assessment Date',
+    hypertension:'Hypertension', cad:'CAD', heartFailure:'Heart Failure',
+    atrialFib:'Atrial Fib', murmur:'Murmur', stroke:'Previous Stroke',
+    carotidBruit:'Carotid Bruit', copd:'COPD/Asthma', sleepApnea:'Sleep Apnea',
+    ckd:'CKD', liverDisease:'Liver Disease', bleedingDisorder:'Bleeding Disorder',
+    anticoagulants:'Anticoagulants', diabetes:'Diabetes', gerd:'GERD',
+    familyMH:'Family History MH', otherMedical:'Other Medical',
+    chestPain:'Chest Pain', palpitations:'Palpitations', dyspnea:'Dyspnea',
+    syncope:'Syncope', fatigue:'Fatigue', noSymptoms:'No Symptoms',
+    medications:'Medications', allergies:'Allergies',
+    smoking:'Smoking', alcohol:'Alcohol', npoStatus:'NPO Status',
+    dental:'Dental', surgicalHistory:'Surgical History', prevAnesthesia:'Previous Anesthesia',
+    bpSystolic:'BP Systolic', bpDiastolic:'BP Diastolic', heartRate:'Heart Rate',
+    respRate:'Resp Rate', spo2:'SpO2', temperature:'Temperature',
+    bmi:'BMI', asaClass:'ASA Class', consent:'Research Consent', lang:'Language'
   };
 
   function openModal(d) {
     $('modalName').textContent = d.fullName || '—';
-    const body = $('modalBody');
-    body.innerHTML = '';
-
+    const body = $('modalBody'); body.innerHTML = '';
     Object.keys(FIELD_LABELS).forEach((k) => {
       const v = d[k];
       if (v === undefined || v === '' || v === null || v === false) return;
@@ -612,7 +443,6 @@
       row.innerHTML = `<div class="k">${FIELD_LABELS[k]}</div><div class="v">${esc(val)}</div>`;
       body.appendChild(row);
     });
-
     if (d.medicationPhotos && d.medicationPhotos.length) {
       const row = document.createElement('div');
       row.className = 'detail-row';
@@ -629,90 +459,341 @@
       `;
       body.appendChild(row);
     }
-
     const dateRow = document.createElement('div');
     dateRow.className = 'detail-row';
     dateRow.innerHTML = `<div class="k">Submitted</div><div class="v">${d._ts ? d._ts.toLocaleString() : '—'}</div>`;
     body.appendChild(dateRow);
-
     $('modalBg').classList.add('show');
   }
 
   $('modalClose').addEventListener('click', () => $('modalBg').classList.remove('show'));
-  $('modalBg').addEventListener('click', (e) => {
-    if (e.target.id === 'modalBg') $('modalBg').classList.remove('show');
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') $('modalBg').classList.remove('show');
-  });
+  $('modalBg').addEventListener('click', (e) => { if (e.target.id === 'modalBg') $('modalBg').classList.remove('show'); });
 
-  // ---------- Search (debounced) ----------
   let searchTimer;
   $('search').addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(render, 200);
   });
 
-  // ---------- CSV export ----------
   if (!EXPORT_CSV) {
     $('exportBtn').style.display = 'none';
   } else {
     $('exportBtn').addEventListener('click', () => {
-      if (allData.length === 0) {
-        alert('No data to export.');
-        return;
-      }
-
-      const headers = [
-        'Date','Name','Age','Sex','Weight','Height','Phone','File No.',
-        'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib',
-        'Murmur','Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD',
-        'Liver Disease','Bleeding Disorder','Anticoagulants','Diabetes','GERD',
-        'Family History MH','Other Medical','Chest Pain','Palpitations',
-        'Dyspnea','Syncope','Fatigue','No Symptoms','Medications','Allergies',
-        'Smoking','Alcohol','NPO Status','Dental','Surgical History',
-        'Previous Anesthesia','BP Systolic','BP Diastolic','HR','RR','SpO2',
-        'Temperature','BMI','ASA Class','Consent','Language','Photo Count'
-      ];
-
+      if (allData.length === 0) { alert('No data to export.'); return; }
+      const headers = ['Date','Name','Age','Sex','Weight','Height','Phone','File No.',
+        'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib','Murmur',
+        'Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD','Liver Disease',
+        'Bleeding Disorder','Anticoagulants','Diabetes','GERD','Family History MH',
+        'Other Medical','Chest Pain','Palpitations','Dyspnea','Syncope','Fatigue',
+        'No Symptoms','Medications','Allergies','Smoking','Alcohol','NPO Status',
+        'Dental','Surgical History','Previous Anesthesia','BP Systolic','BP Diastolic',
+        'HR','RR','SpO2','Temperature','BMI','ASA Class','Consent','Language','Photo Count'];
       const rows = allData.map((d) => [
         d._ts ? d._ts.toISOString() : '',
-        d.fullName || '', d.age || '', d.sex || '', d.weight || '', d.height || '',
-        d.contact || '', d.fileNumber || '', d.assessmentDate || '',
-        d.hypertension ? 'Yes' : '', d.cad ? 'Yes' : '', d.heartFailure ? 'Yes' : '',
-        d.atrialFib ? 'Yes' : '', d.murmur ? 'Yes' : '', d.stroke ? 'Yes' : '',
-        d.carotidBruit ? 'Yes' : '', d.copd ? 'Yes' : '', d.sleepApnea ? 'Yes' : '',
-        d.ckd ? 'Yes' : '', d.liverDisease ? 'Yes' : '', d.bleedingDisorder ? 'Yes' : '',
-        d.anticoagulants ? 'Yes' : '', d.diabetes ? 'Yes' : '', d.gerd ? 'Yes' : '',
-        d.familyMH ? 'Yes' : '', d.otherMedical || '',
-        d.chestPain ? 'Yes' : '', d.palpitations ? 'Yes' : '', d.dyspnea ? 'Yes' : '',
-        d.syncope ? 'Yes' : '', d.fatigue ? 'Yes' : '', d.noSymptoms ? 'Yes' : '',
-        d.medications || '', d.allergies || '',
-        d.smoking || '', d.alcohol || '', d.npoStatus || '', d.dental || '',
-        d.surgicalHistory || '', d.prevAnesthesia || '',
-        d.bpSystolic || '', d.bpDiastolic || '', d.heartRate || '', d.respRate || '',
-        d.spo2 || '', d.temperature || '', d.bmi || '', d.asaClass || '',
-        d.consent ? 'Yes' : 'No', d.lang || '', d.medicationPhotoCount || 0
+        d.fullName||'', d.age||'', d.sex||'', d.weight||'', d.height||'',
+        d.contact||'', d.fileNumber||'', d.assessmentDate||'',
+        d.hypertension?'Yes':'', d.cad?'Yes':'', d.heartFailure?'Yes':'',
+        d.atrialFib?'Yes':'', d.murmur?'Yes':'', d.stroke?'Yes':'',
+        d.carotidBruit?'Yes':'', d.copd?'Yes':'', d.sleepApnea?'Yes':'',
+        d.ckd?'Yes':'', d.liverDisease?'Yes':'', d.bleedingDisorder?'Yes':'',
+        d.anticoagulants?'Yes':'', d.diabetes?'Yes':'', d.gerd?'Yes':'',
+        d.familyMH?'Yes':'', d.otherMedical||'',
+        d.chestPain?'Yes':'', d.palpitations?'Yes':'', d.dyspnea?'Yes':'',
+        d.syncope?'Yes':'', d.fatigue?'Yes':'', d.noSymptoms?'Yes':'',
+        d.medications||'', d.allergies||'',
+        d.smoking||'', d.alcohol||'', d.npoStatus||'', d.dental||'',
+        d.surgicalHistory||'', d.prevAnesthesia||'',
+        d.bpSystolic||'', d.bpDiastolic||'', d.heartRate||'', d.respRate||'',
+        d.spo2||'', d.temperature||'', d.bmi||'', d.asaClass||'',
+        d.consent?'Yes':'No', d.lang||'', d.medicationPhotoCount||0
       ]);
-
       const csv = [headers, ...rows]
         .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
         .join('\n');
-
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
-      a.href     = url;
+      a.href = url;
       a.download = `assessments_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     });
   }
 
-  // ---------- Logout ----------
   $('logoutBtn').addEventListener('click', async () => {
     await auth.signOut();
     location.href = ROUTE_LOGIN;
+  });
+
+  // ============================================================
+  // ADMIN — Manage Doctors + Pending Requests
+  // ============================================================
+  function adminMsg(text, type) {
+    const el = $('adminMsg');
+    if (!text) { el.textContent = ''; el.className = 'admin-msg'; return; }
+    el.textContent = text;
+    el.className = 'admin-msg show ' + (type || 'info');
+  }
+
+  function openAdminPanel() {
+    adminMsg('');
+    $('adminModalBg').classList.add('show');
+    loadPendingRequests();
+    loadDoctorsList();
+  }
+
+  $('adminModalClose').addEventListener('click', () => $('adminModalBg').classList.remove('show'));
+  $('adminModalBg').addEventListener('click', (e) => { if (e.target.id === 'adminModalBg') $('adminModalBg').classList.remove('show'); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('adminModalBg').classList.remove('show');
+      $('modalBg').classList.remove('show');
+    }
+  });
+
+  // ---------- Pending requests ----------
+  async function loadPendingRequests() {
+    const el = $('pendingList');
+    el.innerHTML = '<div class="pending-empty">Loading…</div>';
+    try {
+      const snap = await db.collection(REQUESTS_COLL).where('status', '==', 'pending').get();
+      if (snap.empty) {
+        el.innerHTML = '<div class="pending-empty">No pending requests 🎉</div>';
+        return;
+      }
+      const rows = [];
+      snap.forEach((doc) => rows.push({ id: doc.id, ...doc.data() }));
+      rows.sort((a, b) => {
+        const ta = a.createdAt?.toDate?.()?.getTime?.() || 0;
+        const tb = b.createdAt?.toDate?.()?.getTime?.() || 0;
+        return tb - ta;
+      });
+      renderPending(rows);
+    } catch (e) {
+      console.error(e);
+      el.innerHTML = '<div class="pending-empty" style="color:#b91c1c">Error: ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderPending(rows) {
+    const el = $('pendingList');
+    el.innerHTML = '';
+    rows.forEach((r) => {
+      const created = r.createdAt?.toDate?.()?.toLocaleString?.() || '—';
+      const row = document.createElement('div');
+      row.className = 'pending-row';
+      row.innerHTML = `
+        <div class="pending-row-info">
+          <div class="doctor-email">${esc(r.email || '')}</div>
+          <div class="doctor-badges">
+            <span class="doctor-badge pending">Pending</span>
+            <span style="font-size:11.5px;color:var(--text-muted);margin-left:6px">${esc(created)}</span>
+          </div>
+        </div>
+        <div class="pending-row-actions">
+          <button class="btn-approve" data-action="approve" data-id="${esc(r.id)}" data-email="${esc(r.email)}">✅ Approve</button>
+          <button class="btn-reject" data-action="reject" data-id="${esc(r.id)}" data-email="${esc(r.email)}">❌ Reject</button>
+        </div>
+      `;
+      el.appendChild(row);
+    });
+  }
+
+  $('pendingList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    const email = normalizeEmail(btn.dataset.email);
+    adminMsg('');
+
+    // Disable both buttons in this row
+    const row = btn.closest('.pending-row');
+    row.querySelectorAll('button').forEach((b) => b.disabled = true);
+
+    try {
+      if (action === 'approve') {
+        // 1) Create doctors/{email}
+        await db.collection(DOCTORS_COLL).doc(email).set({
+          email: email,
+          active: true,
+          addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          addedBy: currentUser ? currentUser.email : 'admin',
+        }, { merge: true });
+
+        // 2) Update request status
+        await db.collection(REQUESTS_COLL).doc(id).update({
+          status: 'approved',
+          reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          reviewedBy: currentUser ? currentUser.email : 'admin',
+        });
+
+        // 3) Try sending set-password email
+        let resetStatus = 'sent';
+        try {
+          await auth.sendPasswordResetEmail(email);
+        } catch (err) {
+          if (err.code === 'auth/user-not-found') resetStatus = 'no-account';
+          else { resetStatus = 'error'; console.error(err); }
+        }
+
+        if (resetStatus === 'sent') {
+          adminMsg(`${email} approved ✓ — set-password email sent.`, 'ok');
+        } else if (resetStatus === 'no-account') {
+          adminMsg(`${email} approved ✓. No Firebase account yet — ask them to sign up once at login.`, 'info');
+        } else {
+          adminMsg(`${email} approved ✓ but the set-password email failed.`, 'error');
+        }
+      } else {
+        // Reject
+        await db.collection(REQUESTS_COLL).doc(id).update({
+          status: 'rejected',
+          reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          reviewedBy: currentUser ? currentUser.email : 'admin',
+        });
+        adminMsg(`${email} rejected.`, 'info');
+      }
+
+      await loadPendingRequests();
+      await loadDoctorsList();
+    } catch (err) {
+      console.error(err);
+      adminMsg('Error: ' + err.message, 'error');
+      row.querySelectorAll('button').forEach((b) => b.disabled = false);
+    }
+  });
+
+  // ---------- Current doctors ----------
+  async function loadDoctorsList() {
+    const listEl = $('doctorsList');
+    listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">Loading…</div>';
+    const map = new Map();
+    DEFAULT_DOCTORS.forEach((email) => {
+      map.set(email, { email, active: true, isAdmin: ADMIN_EMAILS.includes(email), isDefault: true });
+    });
+    try {
+      const snap = await db.collection(DOCTORS_COLL).get();
+      snap.forEach((doc) => {
+        const d = doc.data() || {};
+        const email = normalizeEmail(d.email || doc.id);
+        if (!email) return;
+        const existing = map.get(email) || {};
+        map.set(email, {
+          ...existing, email,
+          active: d.active !== false,
+          isAdmin: ADMIN_EMAILS.includes(email),
+          isDefault: existing.isDefault === true,
+        });
+      });
+    } catch (err) {
+      console.error(err);
+      adminMsg('Could not load doctors: ' + err.message, 'error');
+    }
+    const doctors = Array.from(map.values()).sort((a, b) => a.email.localeCompare(b.email));
+    renderDoctors(doctors);
+  }
+
+  function renderDoctors(doctors) {
+    const listEl = $('doctorsList');
+    if (!doctors.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">No doctors yet.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    doctors.forEach((d) => {
+      const badges = [];
+      if (d.isAdmin) badges.push('<span class="doctor-badge admin">👑 Admin</span>');
+      if (d.isDefault) badges.push('<span class="doctor-badge default">Config default</span>');
+      if (!d.active) badges.push('<span class="doctor-badge inactive">Inactive</span>');
+      const isSelf = currentUser && normalizeEmail(currentUser.email) === d.email;
+      const canDelete = !d.isDefault && !isSelf;
+
+      const row = document.createElement('div');
+      row.className = 'doctor-row';
+      row.innerHTML = `
+        <div class="doctor-info">
+          <div class="doctor-email">${esc(d.email)}</div>
+          <div class="doctor-badges">${badges.join('')}</div>
+        </div>
+        <div class="doctor-actions">
+          <button type="button" class="icon-btn" data-action="reset" data-email="${esc(d.email)}" title="Send set-password email">✉</button>
+          ${canDelete ? `<button type="button" class="icon-btn danger" data-action="delete" data-email="${esc(d.email)}" title="Delete doctor">🗑</button>` : ''}
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  $('doctorsList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const email  = normalizeEmail(btn.dataset.email);
+    if (action === 'reset') {
+      adminMsg('');
+      btn.disabled = true;
+      try {
+        await auth.sendPasswordResetEmail(email);
+        adminMsg(`Set-password email sent to ${email} ✓`, 'ok');
+      } catch (err) {
+        if (err.code === 'auth/user-not-found') {
+          adminMsg(`${email} has no Firebase account yet. Ask the doctor to sign up once at login.`, 'info');
+        } else {
+          adminMsg('Error: ' + err.message, 'error');
+        }
+      } finally { btn.disabled = false; }
+      return;
+    }
+    if (action === 'delete') {
+      if (!confirm(`Remove ${email} from the doctors list?`)) return;
+      btn.disabled = true;
+      try {
+        await db.collection(DOCTORS_COLL).doc(email).delete();
+        adminMsg(`${email} removed ✓`, 'ok');
+        await loadDoctorsList();
+      } catch (err) {
+        console.error(err);
+        adminMsg('Error: ' + err.message, 'error');
+      } finally { btn.disabled = false; }
+    }
+  });
+
+  $('addDoctorBtn').addEventListener('click', async () => {
+    const input = $('newDoctorEmail');
+    const email = normalizeEmail(input.value);
+    adminMsg('');
+    if (!email || email.indexOf('@') < 1) {
+      adminMsg('Please enter a valid email address.', 'error'); input.focus(); return;
+    }
+    if (DEFAULT_DOCTORS.includes(email)) {
+      adminMsg(`${email} is already a default doctor (config.js).`, 'info'); return;
+    }
+    const btn = $('addDoctorBtn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+    try {
+      await db.collection(DOCTORS_COLL).doc(email).set({
+        email, active: true,
+        addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        addedBy: currentUser ? currentUser.email : 'unknown',
+      }, { merge: true });
+
+      let inviteStatus = 'sent';
+      try { await auth.sendPasswordResetEmail(email); }
+      catch (err) {
+        if (err.code === 'auth/user-not-found') inviteStatus = 'no-account';
+        else { inviteStatus = 'error'; console.error('Reset email error:', err); }
+      }
+
+      if (inviteStatus === 'sent') adminMsg(`${email} added & set-password email sent ✓`, 'ok');
+      else if (inviteStatus === 'no-account') adminMsg(`${email} added & auto-approved. No account yet — ask doctor to sign up once at login.`, 'info');
+      else adminMsg(`${email} added but email failed. Try ✉ manually.`, 'error');
+
+      input.value = '';
+      await loadDoctorsList();
+    } catch (err) {
+      console.error(err);
+      adminMsg('Error: ' + err.message, 'error');
+    } finally { btn.disabled = false; btn.textContent = 'Add & Send Invite'; }
   });
 </script>
 </body>
