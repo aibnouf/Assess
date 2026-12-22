@@ -29,7 +29,7 @@ export const CONFIG = {
   notifications: {
     // Get a free access key at https://web3forms.com — no card needed
     // The email you enter there is the ADMIN email that receives notifications
-    web3formsKey: "YOUR_WEB3FORMS_ACCESS_KEY",
+    web3formsKey: "80cad461-ef61-4e47-84fe-d7ab08adb8d5",
     enabled:      true,
     // Emails sent to this address; used for reply-to in notifications
     adminEmail:   "abdulrhmanibnouf@gmail.com",
