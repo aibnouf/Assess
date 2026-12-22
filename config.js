@@ -1,12 +1,9 @@
 // ============================================================
 // config.js — SINGLE SOURCE OF TRUTH
-// Every credential, email, route, collection, limit, and
-// feature toggle lives here. No other file hardcodes config.
 // ============================================================
 
 export const CONFIG = {
 
-  // ---------- Firebase ----------
   firebase: {
     apiKey:            "AIzaSyAfsIyKmv41o033skKL2CLpUsoX39L5a_g",
     authDomain:        "mywebsites-ibnoufme.firebaseapp.com",
@@ -16,13 +13,11 @@ export const CONFIG = {
     appId:             "1:981810520926:web:d6184e61b458f10d9be5cf",
   },
 
-  // ---------- Google Analytics 4 ----------
   ga4: {
     measurementId: "G-G6B99F0XNZ",
     enabled:       true,
   },
 
-  // ---------- Cloudinary (free medication photo upload) ----------
   cloudinary: {
     cloudName:    "cayoqyqp",
     uploadPreset: "patient_meds",
@@ -30,24 +25,37 @@ export const CONFIG = {
     enabled:      true,
   },
 
+  // ---------- Email notifications (admin approval) ----------
+  notifications: {
+    // Get a free access key at https://web3forms.com — no card needed
+    // The email you enter there is the ADMIN email that receives notifications
+    web3formsKey: "YOUR_WEB3FORMS_ACCESS_KEY",
+    enabled:      true,
+    // Emails sent to this address; used for reply-to in notifications
+    adminEmail:   "abdulrhmanibnouf@gmail.com",
+    // Base URL used to build approve/reject links in email
+    siteUrl:      "https://assess.ibnouf.me",
+  },
+
   // ---------- Doctor authorization ----------
   doctors: {
     allowedDomains: ["ibnouf.me", "gmail.com"],
     customClaim:    "doctor",
-    // Always-approved emails (no custom claim or Firestore doc needed)
     defaultDoctors: [
+      "abdulrhmanibnouf@gmail.com",
+    ],
+    adminEmails: [
       "abdulrhmanibnouf@gmail.com",
     ],
   },
 
-  // ---------- Firestore collections ----------
   firestore: {
     assessments:    "assessments",
-    doctors:        "doctors",       // optional allowlist collection
+    doctors:        "doctors",
+    accessRequests: "accessRequests",
     dashboardLimit: 500,
   },
 
-  // ---------- Photo / storage limits ----------
   storage: {
     photoLimit:    4,
     photoMaxDim:   1280,
@@ -55,7 +63,6 @@ export const CONFIG = {
     photoMaxBytes: 2 * 1024 * 1024,
   },
 
-  // ---------- Form behavior ----------
   form: {
     defaultLang:      "ar",
     rtlLanguages:     ["ar", "ur"],
@@ -66,7 +73,6 @@ export const CONFIG = {
     langStorageKey:   "assess_lang",
   },
 
-  // ---------- Vital signs ranges ----------
   vitals: {
     bpSystolic:  { low: 90,   high: 140,  critLow: 70,   critHigh: 180 },
     bpDiastolic: { low: 60,   high: 90,   critLow: 40,   critHigh: 120 },
@@ -76,14 +82,13 @@ export const CONFIG = {
     temperature: { low: 36.5, high: 37.5, critLow: 35,   critHigh: 39  },
   },
 
-  // ---------- Routes ----------
   routes: {
     patientForm: "/",
     doctorLogin: "/login.html",
     doctorDash:  "/dashboard.html",
+    review:      "/review.html",
   },
 
-  // ---------- Feature flags ----------
   features: {
     photos:       true,
     printButton:  true,
@@ -115,9 +120,7 @@ export function bootAnalytics() {
 // Firebase bootstrap helper
 // ============================================================
 export function bootFirebase({ withAuth = false, withFirestore = false } = {}) {
-  if (!window.firebase) {
-    throw new Error('Firebase SDK not loaded. Include the compat scripts in HTML.');
-  }
+  if (!window.firebase) throw new Error('Firebase SDK not loaded.');
   const app = window.firebase.apps?.length
     ? window.firebase.app()
     : window.firebase.initializeApp(CONFIG.firebase);
