@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
 <meta name="robots" content="noindex, nofollow">
-<title>Review Access Request — Anaesthesia Clinic</title>
+<title>Review Access Request — Ibnouf Clinic</title>
 
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +34,7 @@
   .btn-danger{background:#fee2e2;color:#7f1d1d;border:1.5px solid #fecaca}
   .btn-google{background:#fff;color:#0f172a;border:1.5px solid #cfd8e3;box-shadow:0 2px 6px rgba(15,23,42,.04)}
   .btn-google:hover{border-color:#0d9488}
+  .btn-gray{background:#f1f5f9;color:#475569}
   .g-logo{width:18px;height:18px}
   .msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.45;display:none}
   .msg.show{display:block}
@@ -41,6 +42,8 @@
   .msg.error{background:#fee2e2;color:#7f1d1d;border:1px solid rgba(239,68,68,.25)}
   .msg.info{background:#d3f2ee;color:#0f766e;border:1px solid rgba(13,148,136,.25)}
   .actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -67,10 +70,11 @@
 
   const DOCTORS_COLL  = CONFIG.firestore.doctors;
   const REQUESTS_COLL = CONFIG.firestore.accessRequests;
-  const ROUTE_LOGIN   = CONFIG.routes.doctorLogin;
+  const ROUTE_LOGIN   = CONFIG.routes.doctorLogin || './login.html';
   const ADMIN_EMAILS  = (CONFIG.doctors.adminEmails || []).map(e => String(e).trim().toLowerCase());
 
   let auth = null, db = null;
+  let processing = false;
 
   function setMsg(text, type) {
     const el = $('msg');
@@ -79,7 +83,13 @@
     el.className = 'msg show ' + (type || 'info');
   }
 
-  function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  function normalizeEmail(e) { return String(e || '').trim().toLowerCase(); }
 
   async function findRequestByToken(token) {
     try {
@@ -104,9 +114,10 @@
     `;
   }
 
-  function showNeedsAdmin() {
+  function showNeedsAdmin(msgText) {
+    $('icon').textContent = '🔔';
     $('title').textContent = 'Admin Sign-In Required';
-    $('subtitle').textContent = 'Please sign in with your admin Google account to process this request.';
+    $('subtitle').textContent = msgText || 'Please sign in with your admin Google account to process this request.';
     $('info').innerHTML = '';
     $('actions').innerHTML = `
       <button class="btn btn-google" id="googleBtn">
@@ -118,32 +129,116 @@
         </svg>
         Sign in with Google
       </button>
-      <button class="btn" style="background:#f1f5f9;color:#475569" onclick="location.href='${esc(ROUTE_LOGIN)}'">Back to Login</button>
+      <button class="btn btn-gray" onclick="location.href='${esc(ROUTE_LOGIN)}'">Back to Login</button>
     `;
+
     $('googleBtn').addEventListener('click', async () => {
       setMsg('');
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
+
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
       try {
-        if (isMobile) await auth.signInWithRedirect(provider);
-        else await auth.signInWithPopup(provider);
+        if (isMobile) {
+          await auth.signInWithRedirect(provider);
+          return;
+        }
+        const res = await auth.signInWithPopup(provider);
+        if (res && res.user) {
+          await handleSignedInUser(res.user);
+        }
       } catch (err) {
-        if (err.code === 'auth/popup-blocked') {
-          try { await auth.signInWithRedirect(provider); } catch (e2) { setMsg('Google sign-in failed: ' + e2.message, 'error'); }
-        } else if (err.code !== 'auth/popup-closed-by-user') {
+        console.error(err);
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+          try {
+            await auth.signInWithRedirect(provider);
+            return;
+          } catch (e2) {
+            setMsg('Google sign-in failed: ' + e2.message, 'error');
+          }
+        } else {
           setMsg('Google sign-in failed: ' + err.message, 'error');
         }
       }
     });
   }
 
+  async function handleSignedInUser(user) {
+    if (!user) { showNeedsAdmin(); return; }
+
+    const email = normalizeEmail(user.email);
+    const isAdmin = ADMIN_EMAILS.includes(email);
+
+    if (!isAdmin) {
+      showNeedsAdmin(
+        `Signed in as ${user.email}, which is not an admin account. Sign in with an admin account.`
+      );
+      return;
+    }
+
+    // Admin confirmed — load request
+    $('icon').textContent = '🔔';
+    $('title').textContent = 'Loading request…';
+    $('subtitle').textContent = '';
+    $('info').innerHTML = '';
+    $('actions').innerHTML = '';
+
+    const req = await findRequestByToken(TOKEN);
+    if (!req) {
+      $('title').textContent = 'Request Not Found';
+      $('subtitle').textContent = 'This request may have been deleted or the link is invalid.';
+      $('icon').textContent = '⚠️';
+      return;
+    }
+
+    if (req.status === 'approved' || req.status === 'rejected') {
+      $('icon').textContent = req.status === 'approved' ? '✅' : '❌';
+      $('title').textContent = 'Already ' + req.status;
+      $('subtitle').textContent = 'This request was already processed.';
+      renderInfo(req);
+      setMsg('You can close this window.', 'info');
+      return;
+    }
+
+    renderInfo(req);
+
+    const actionLabel = ACTION === 'approve' ? 'Approve' : 'Reject';
+    $('title').textContent = actionLabel + ' Request';
+    $('subtitle').textContent = 'Confirm to ' + actionLabel.toLowerCase() + ' access for ' + req.email;
+    $('actions').innerHTML = `
+      <button class="btn btn-primary" id="confirmBtn">${actionLabel}</button>
+      <button class="btn btn-gray" id="cancelBtn">Cancel</button>
+    `;
+
+    $('confirmBtn').addEventListener('click', async () => {
+      if (processing) return;
+      processing = true;
+      $('confirmBtn').disabled = true;
+      $('confirmBtn').textContent = 'Processing…';
+      try {
+        await processAction(req, ACTION, email);
+      } catch (e) {
+        console.error(e);
+        setMsg('Failed: ' + e.message, 'error');
+        $('confirmBtn').disabled = false;
+        $('confirmBtn').textContent = actionLabel;
+      } finally {
+        processing = false;
+      }
+    });
+
+    $('cancelBtn').addEventListener('click', () => {
+      location.href = ROUTE_LOGIN;
+    });
+  }
+
   async function processAction(req, action, adminEmail) {
-    const email = (req.email || '').toLowerCase();
+    const email = normalizeEmail(req.email);
 
     if (action === 'approve') {
       await db.collection(DOCTORS_COLL).doc(email).set({
-        email: email,
+        email,
         active: true,
         addedAt: firebase.firestore.FieldValue.serverTimestamp(),
         addedBy: adminEmail + ' (email link)',
@@ -155,7 +250,6 @@
         reviewedBy: adminEmail,
       });
 
-      // Try to send set-password email to the new doctor
       let resetStatus = 'sent';
       try {
         await auth.sendPasswordResetEmail(email);
@@ -191,10 +285,7 @@
       $('subtitle').textContent = email + ' was not granted access.';
       $('actions').innerHTML = '';
       setMsg('The user will see "access rejected" if they try to sign in.', 'info');
-      return;
     }
-
-    setMsg('Unknown action. Use ?a=approve or ?a=reject', 'error');
   }
 
   async function main() {
@@ -218,76 +309,30 @@
       return;
     }
 
-    // Wait for auth state
-    const user = await new Promise((resolve) => {
-      const unsub = auth.onAuthStateChanged((u) => { unsub(); resolve(u); });
-    });
-
-    const email = (user && user.email || '').trim().toLowerCase();
-    const isAdmin = user && ADMIN_EMAILS.includes(email);
-
-    if (!isAdmin) {
-      showNeedsAdmin();
-      // If redirected back from Google sign-in, handle it
-      try {
-        const res = await auth.getRedirectResult();
-        if (res && res.user) {
-          const email2 = (res.user.email || '').trim().toLowerCase();
-          if (ADMIN_EMAILS.includes(email2)) {
-            location.reload();
-            return;
-          }
-        }
-      } catch (e) {}
-      return;
-    }
-
-    // Admin signed in — look up request
-    $('subtitle').textContent = 'Processing…';
-    const req = await findRequestByToken(TOKEN);
-    if (!req) {
-      $('title').textContent = 'Request Not Found';
-      $('subtitle').textContent = 'This request may have been deleted or the link is invalid.';
-      $('icon').textContent = '⚠️';
-      return;
-    }
-
-    if (req.status === 'approved' || req.status === 'rejected') {
-      $('icon').textContent = req.status === 'approved' ? '✅' : '❌';
-      $('title').textContent = 'Already ' + req.status;
-      $('subtitle').textContent = 'This request was already processed.';
-      renderInfo(req);
-      setMsg('You can close this window.', 'info');
-      return;
-    }
-
-    renderInfo(req);
-
-    // Show confirmation buttons
-    const actionLabel = ACTION === 'approve' ? 'Approve' : 'Reject';
-    $('title').textContent = actionLabel + ' Request';
-    $('subtitle').textContent = 'Confirm to ' + actionLabel.toLowerCase() + ' access for ' + req.email;
-    $('actions').innerHTML = `
-      <button class="btn btn-primary" id="confirmBtn">${actionLabel}</button>
-      <button class="btn" style="background:#f1f5f9;color:#475569" id="cancelBtn">Cancel</button>
-    `;
-
-    $('confirmBtn').addEventListener('click', async () => {
-      $('confirmBtn').disabled = true;
-      $('confirmBtn').textContent = 'Processing…';
-      try {
-        await processAction(req, ACTION, email);
-      } catch (e) {
-        console.error(e);
-        setMsg('Failed: ' + e.message, 'error');
-        $('confirmBtn').disabled = false;
-        $('confirmBtn').textContent = actionLabel;
+    // 1) Check redirect result FIRST (mobile login return)
+    try {
+      const redirectRes = await auth.getRedirectResult();
+      if (redirectRes && redirectRes.user) {
+        await handleSignedInUser(redirectRes.user);
+        return;
       }
+    } catch (e) {
+      console.warn('getRedirectResult error:', e);
+    }
+
+    // 2) Wait for current auth state
+    const user = await new Promise((resolve) => {
+      const unsub = auth.onAuthStateChanged((u) => {
+        unsub();
+        resolve(u);
+      });
     });
 
-    $('cancelBtn').addEventListener('click', () => {
-      location.href = ROUTE_LOGIN;
-    });
+    if (user) {
+      await handleSignedInUser(user);
+    } else {
+      showNeedsAdmin();
+    }
   }
 
   main();
