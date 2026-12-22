@@ -485,10 +485,10 @@ html[dir="rtl"] .field select{background-position:left 14px center}
    Single screen, no page scrolling
    ============================================================ */
 body.login-page{
-  height:100dvh;
   min-height:100dvh;
+  /*height:100dvh;
   overflow:hidden;
-  overscroll-behavior:none;
+  overscroll-behavior:none;*/
   padding:0;
   display:flex;
 }
