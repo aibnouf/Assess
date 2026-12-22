@@ -13,205 +13,592 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=4">
 
-<!-- Firebase Auth only (no Firestore needed on login page) -->
+<!-- Firebase Auth only (compat) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
-<script type="module">
-  import { bootAnalytics } from './config.js';
-  bootAnalytics();
-</script>
+<style>
+  /* ============================================================
+     LOGIN / SIGNUP PAGE — same design language as patient form
+     Safe scrolling, no blur, no clipping
+     ============================================================ */
+  html, body.login-page{
+    height: auto !important;
+    min-height: 100% !important;
+    max-width: 100vw;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  body.login-page{
+    margin: 0;
+    padding: 0 !important;
+    display: block;
+    background: linear-gradient(160deg, #eaf3f4 0%, #e2f1f2 50%, #e8f3ff 100%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--text, #0f172a);
+  }
+
+  .login-shell{
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px calc(32px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+  }
+
+  .login-card{
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e5eaf0);
+    border-radius: 24px;
+    padding: 28px 24px 22px;
+    text-align: center;
+    box-shadow:
+      0 2px 10px rgba(15, 23, 42, .04),
+      0 14px 40px rgba(13, 148, 136, .12);
+    animation: fadeUp .35s ease both;
+    box-sizing: border-box;
+  }
+
+  /* Logo matches the patient form hero icon */
+  .login-logo{
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--primary-light, #14b8a6), var(--primary, #0d9488));
+    display: grid;
+    place-items: center;
+    font-size: 32px;
+    color: #fff;
+    box-shadow: 0 12px 28px rgba(13, 148, 136, .30);
+  }
+
+  .login-card h1{
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: var(--text, #0f172a);
+    margin: 0 0 4px;
+  }
+
+  .login-sub{
+    color: var(--text-muted, #64748b);
+    font-size: 13.5px;
+    margin: 0 0 20px;
+  }
+
+  /* Google button — clean card style */
+  .btn-google{
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 13px 18px;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong, #cfd8e3);
+    background: #ffffff;
+    color: var(--text, #0f172a);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+  }
+  .btn-google:hover:not(:disabled){
+    border-color: var(--primary, #0d9488);
+    background: var(--surface-soft, #f7fafb);
+    transform: translateY(-1px);
+  }
+  .btn-google:active:not(:disabled){ transform: translateY(0); }
+  .btn-google:disabled{ opacity: .65; cursor: not-allowed; }
+
+  .g-logo{
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+
+  /* Divider */
+  .login-divider{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: var(--text-muted, #64748b);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .login-divider::before,
+  .login-divider::after{
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border, #e5eaf0);
+  }
+
+  /* Segmented Login / Sign Up tabs */
+  .auth-tabs{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--surface-soft, #f1f5f9);
+    border: 1px solid var(--border, #e5eaf0);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+
+  .auth-tab{
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    cursor: pointer;
+    transition: background .2s, color .2s, box-shadow .2s;
+  }
+
+  .auth-tab.active{
+    background: #ffffff;
+    color: var(--primary-dark, #0f766e);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+  }
+
+  /* Fields */
+  .login-card .field{
+    text-align: left;
+    margin-bottom: 12px;
+  }
+
+  .login-card .field label{
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft, #475569);
+    margin-bottom: 5px;
+  }
+
+  .login-card .field input{
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border, #e5eaf0);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 16px;
+    background: #ffffff;
+    color: var(--text, #0f172a);
+    transition: border-color .2s, box-shadow .2s;
+    box-sizing: border-box;
+  }
+
+  .login-card .field input:focus{
+    outline: none;
+    border-color: var(--primary, #0d9488);
+    box-shadow: 0 0 0 4px var(--primary-glow, rgba(13, 148, 136, .14));
+  }
+
+  .password-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .password-head label{ margin-bottom: 0; }
+
+  .link-btn{
+    border: none;
+    background: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary-dark, #0f766e);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .link-btn:hover{ color: var(--primary, #0d9488); }
+
+  /* Primary submit button matching patient form */
+  .login-submit{
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 13px 22px;
+    min-height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary, #0d9488), var(--primary-dark, #0f766e));
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, .28);
+    transition: transform .15s, box-shadow .2s, opacity .2s;
+  }
+  .login-submit:hover:not(:disabled){
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(13, 148, 136, .36);
+  }
+  .login-submit:disabled{
+    opacity: .65;
+    cursor: not-allowed;
+  }
+
+  .spinner{
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  /* Alert / status box */
+  .login-msg{
+    display: none;
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: center;
+  }
+  .login-msg.show{ display: block; }
+  .login-msg.error{
+    background: var(--danger-soft, #fee2e2);
+    color: var(--danger-text, #7f1d1d);
+    border: 1px solid rgba(239, 68, 68, .25);
+  }
+  .login-msg.ok{
+    background: var(--ok-soft, #d1fae5);
+    color: var(--ok-text, #065f46);
+    border: 1px solid rgba(16, 185, 129, .3);
+  }
+  .login-msg.info{
+    background: var(--primary-soft, #d3f2ee);
+    color: var(--primary-dark, #0f766e);
+    border: 1px solid rgba(13, 148, 136, .25);
+  }
+
+  .login-note{
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--text-muted, #64748b);
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  @keyframes fadeUp{
+    from{ opacity: 0; transform: translateY(12px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  @media (max-width: 420px){
+    .login-shell{ padding: 18px 12px 24px; }
+    .login-card{ padding: 22px 16px 18px; border-radius: 20px; }
+    .login-logo{ width: 60px; height: 60px; font-size: 28px; }
+    .login-card h1{ font-size: 21px; }
+  }
+</style>
 </head>
 <body class="login-page">
 
 <div class="login-shell">
   <div class="login-card">
+
     <div class="login-logo">🩺</div>
     <h1>Doctor Access</h1>
     <p class="login-sub">Ibnouf Clinic — Pre-Anesthesia System</p>
 
     <!-- Google Sign-In -->
-    <button type="button" class="btn btn-google btn-block" id="googleBtn">
+    <button type="button" class="btn-google" id="googleBtn">
       <svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
         <path fill="#FBBC05" d="M5.84 14.09A7.02 7.02 0 015.46 12c0-.73.13-1.43.36-2.09V7.07H2.18A11 11 0 001 12c0 1.78.42 3.46 1.18 4.93l3.66-2.84z"/>
         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/>
       </svg>
-      Continue with Google
+      <span id="googleLabel">Continue with Google</span>
     </button>
 
     <div class="login-divider"><span>or use email</span></div>
 
-    <!-- Login / Sign Up switch -->
+    <!-- Login / Sign Up Tabs -->
     <div class="auth-tabs" role="tablist">
       <button type="button" class="auth-tab active" data-mode="login" role="tab" aria-selected="true">Login</button>
       <button type="button" class="auth-tab" data-mode="signup" role="tab" aria-selected="false">Sign Up</button>
     </div>
 
-    <!-- Email form -->
-    <form id="emailForm" novalidate>
+    <!-- Email Form -->
+    <form id="emailForm" novalidate autocomplete="on">
       <div class="field">
         <label for="email">Email</label>
-        <input id="email" type="email" autocomplete="email" required placeholder="doctor@example.com">
+        <input id="email" type="email" inputmode="email" autocomplete="email" required placeholder="doctor@example.com">
       </div>
+
       <div class="field">
-        <label for="password">Password</label>
+        <div class="password-head">
+          <label for="password">Password</label>
+          <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+        </div>
         <input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••">
       </div>
-      <div class="field" id="confirmWrap" hidden>
+
+      <div class="field" id="confirmWrap" style="display:none">
         <label for="confirmPassword">Confirm Password</label>
         <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="••••••">
       </div>
-      <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Sign In</button>
-    </form>
 
-    <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+      <button type="submit" class="login-submit" id="submitBtn">
+        <span id="submitLabel">Sign In</span>
+      </button>
+    </form>
 
     <div id="msg" class="login-msg" role="alert"></div>
 
-    <p class="login-note">Doctor accounts must be authorized by the clinic administrator.</p>
+    <p class="login-note">
+      🔒 Doctor accounts must be authorized by the clinic administrator.
+    </p>
+
   </div>
 </div>
 
-<script type="module">
-  import { CONFIG, bootFirebase } from './config.js';
+<script>
+(function () {
+  'use strict';
 
-  const { auth } = bootFirebase({ withAuth: true });
-  const CLAIM       = CONFIG.doctors.customClaim;
-  const ROUTE_DASH  = CONFIG.routes.doctorDash;
+  var $ = function (id) { return document.getElementById(id); };
 
-  const $ = (id) => document.getElementById(id);
+  // Same Firebase project as config.js (embedded fallback so login never breaks)
+  var FALLBACK_CONFIG = {
+    apiKey:            "AIzaSyAfsIyKmv41o033skKL2CLpUsoX39L5a_g",
+    authDomain:        "mywebsites-ibnoufme.firebaseapp.com",
+    projectId:         "mywebsites-ibnoufme",
+    storageBucket:     "mywebsites-ibnoufme.firebasestorage.app",
+    messagingSenderId: "981810520926",
+    appId:             "1:981810520926:web:d6184e61b458f10d9be5cf"
+  };
 
-  let mode = 'login'; // 'login' | 'signup'
-  let busy = false;
+  var DOCTOR_CLAIM = 'doctor';
+  var DASHBOARD_URL = './dashboard.html';
 
-  // ---------- UI helpers ----------
-  function setMsg(text, type = 'error') {
-    const el = $('msg');
-    el.textContent = text || '';
-    el.className = 'login-msg' + (type === 'ok' ? ' ok' : type === 'info' ? ' info' : '');
-  }
+  var mode = 'login'; // 'login' | 'signup'
+  var busy = false;
+  var redirectChecked = false;
 
-  function setMode(newMode) {
-    mode = newMode;
-    document.querySelectorAll('.auth-tab').forEach(t => {
-      const active = t.dataset.mode === mode;
-      t.classList.toggle('active', active);
-      t.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-    $('confirmWrap').hidden = mode !== 'signup';
-    $('password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-    $('submitBtn').textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
-    $('forgotBtn').style.display = mode === 'login' ? 'inline-block' : 'none';
-    setMsg('');
+  function setMsg(text, type) {
+    var el = $('msg');
+    if (!el) return;
+    if (!text) {
+      el.textContent = '';
+      el.className = 'login-msg';
+      return;
+    }
+    el.textContent = text;
+    el.className = 'login-msg show ' + (type || 'error');
   }
 
   function setBusy(state, label) {
     busy = state;
-    const btn = $('submitBtn');
-    const gBtn = $('googleBtn');
-    btn.disabled = state;
-    gBtn.disabled = state;
-    btn.textContent = state ? (label || 'Please wait…') : (mode === 'signup' ? 'Create Account' : 'Sign In');
+    $('submitBtn').disabled = state;
+    $('googleBtn').disabled = state;
+    var lbl = $('submitLabel');
+    if (state) {
+      lbl.innerHTML = '<span class="spinner"></span> ' + (label || 'Please wait…');
+    } else {
+      lbl.textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
+    }
   }
 
-  // ---------- Authorized doctor check ----------
-  async function handleUser(user) {
-    try {
-      // Force refresh so newly-granted custom claims are visible
-      const tok = await user.getIdTokenResult(true);
+  function friendlyError(code) {
+    switch (code) {
+      case 'auth/invalid-email':          return 'Please enter a valid email address.';
+      case 'auth/user-not-found':         return 'No account found with this email.';
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':     return 'Incorrect email or password.';
+      case 'auth/email-already-in-use':   return 'This email is already registered. Try Login instead.';
+      case 'auth/weak-password':          return 'Password must be at least 6 characters.';
+      case 'auth/too-many-requests':      return 'Too many attempts. Please wait a few minutes.';
+      case 'auth/operation-not-allowed':  return 'Email/Password sign-in is not enabled in Firebase Console.';
+      case 'auth/popup-closed-by-user':   return 'Google sign-in window was closed. Please try again.';
+      case 'auth/popup-blocked':          return 'Popup blocked — switching to Google redirect…';
+      case 'auth/network-request-failed': return 'Network error. Check your connection.';
+      case 'auth/unauthorized-domain':    return 'Domain not authorized in Firebase Auth settings.';
+      default:                            return 'Sign-in failed. Please try again.';
+    }
+  }
 
-      if (tok.claims[CLAIM] === true) {
-        location.href = ROUTE_DASH;
-        return true;
+  if (typeof firebase === 'undefined') {
+    setMsg('Firebase SDK failed to load. Check your connection and refresh.', 'error');
+    return;
+  }
+
+  var auth;
+  try {
+    if (!firebase.apps || !firebase.apps.length) {
+      firebase.initializeApp(FALLBACK_CONFIG);
+    }
+    auth = firebase.auth();
+  } catch (e) {
+    setMsg('Firebase init error: ' + e.message, 'error');
+    return;
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    var isSignup = mode === 'signup';
+
+    document.querySelectorAll('.auth-tab').forEach(function (tab) {
+      var active = tab.getAttribute('data-mode') === mode;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    $('confirmWrap').style.display = isSignup ? 'block' : 'none';
+    $('password').autocomplete = isSignup ? 'new-password' : 'current-password';
+    $('forgotBtn').style.display = isSignup ? 'none' : 'inline-block';
+    $('submitLabel').textContent = isSignup ? 'Create Account' : 'Sign In';
+
+    setMsg('');
+  }
+
+  async function handleUser(user, context) {
+    try {
+      var tok = await user.getIdTokenResult(true);
+
+      if (tok.claims && tok.claims[DOCTOR_CLAIM] === true) {
+        setMsg('Authorized. Opening dashboard…', 'ok');
+        window.location.replace(DASHBOARD_URL);
+        return;
       }
 
       await auth.signOut();
-      setMsg(
-        mode === 'signup'
-          ? 'Account created, but not yet authorized. Ask the administrator to authorize this email, then sign in.'
-          : 'This account is not authorized as a doctor. Contact admin.',
-        'error'
-      );
-      return false;
+
+      if (context === 'signup') {
+        setMsg(
+          'Account created. Contact the administrator to authorize this email, then sign in.',
+          'ok'
+        );
+      } else {
+        setMsg(
+          'This account is not authorized as a doctor. Contact admin.',
+          'error'
+        );
+      }
     } catch (err) {
       console.error(err);
       setMsg('Authorization check failed. Please try again.', 'error');
-      return false;
     }
   }
 
-  // ---------- Friendly error messages ----------
-  function friendlyAuthError(code) {
-    switch (code) {
-      case 'auth/invalid-email':           return 'Please enter a valid email address.';
-      case 'auth/user-not-found':          return 'No account found with this email.';
-      case 'auth/wrong-password':
-      case 'auth/invalid-credential':      return 'Incorrect email or password.';
-      case 'auth/email-already-in-use':    return 'This email is already registered. Try Login instead.';
-      case 'auth/weak-password':           return 'Password must be at least 6 characters.';
-      case 'auth/too-many-requests':       return 'Too many attempts. Please wait a few minutes.';
-      case 'auth/operation-not-allowed':   return 'Email/Password sign-in is not enabled in Firebase Console.';
-      case 'auth/popup-closed-by-user':    return 'Google sign-in window was closed.';
-      case 'auth/popup-blocked':           return 'Popup blocked. Opening Google sign-in…';
-      case 'auth/network-request-failed':  return 'Network error. Check your connection.';
-      default:                             return 'Sign-in failed. Please try again.';
-    }
-  }
-
-  // ---------- Tabs ----------
-  document.querySelectorAll('.auth-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
+  // Tabs
+  document.querySelectorAll('.auth-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
       if (busy) return;
-      setMode(tab.dataset.mode);
+      setMode(tab.getAttribute('data-mode'));
     });
   });
 
-  // ---------- Google Sign-In (popup, with redirect fallback) ----------
-  $('googleBtn').addEventListener('click', async () => {
+  // Google Sign-In
+  $('googleBtn').addEventListener('click', async function () {
     if (busy) return;
     setMsg('');
-    const provider = new firebase.auth.GoogleAuthProvider();
+
+    var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+
+    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    if (isMobile) {
+      try {
+        setBusy(true, 'Opening Google…');
+        await auth.signInWithRedirect(provider);
+        return;
+      } catch (err) {
+        console.error(err);
+        setBusy(false);
+        setMsg(friendlyError(err.code), 'error');
+        return;
+      }
+    }
 
     try {
       setBusy(true, 'Opening Google…');
-      const res = await auth.signInWithPopup(provider);
+      var res = await auth.signInWithPopup(provider);
       setBusy(false);
-      await handleUser(res.user);
+      await handleUser(res.user, 'google');
     } catch (err) {
       console.error(err);
-      if (err.code === 'auth/popup-blocked' ||
-          err.code === 'auth/operation-not-supported-in-this-environment') {
-        // Fallback: redirect flow (works even when popups are blocked)
+      if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
         setMsg('Redirecting to Google sign-in…', 'info');
-        try { await auth.signInWithRedirect(provider); return; } catch (e2) { console.error(e2); }
+        try {
+          await auth.signInWithRedirect(provider);
+          return;
+        } catch (e2) {
+          console.error(e2);
+          setBusy(false);
+          setMsg(friendlyError(e2.code), 'error');
+        }
+      } else {
+        setBusy(false);
+        setMsg(friendlyError(err.code), 'error');
       }
-      setBusy(false);
-      setMsg(friendlyAuthError(err.code), 'error');
     }
   });
 
-  // Handle redirect result on return
-  auth.getRedirectResult().then(res => {
-    if (res && res.user) handleUser(res.user);
-  }).catch(err => {
-    if (err && err.code) setMsg(friendlyAuthError(err.code), 'error');
+  // Handle Google redirect result on return
+  auth.getRedirectResult().then(function (res) {
+    if (redirectChecked) return;
+    redirectChecked = true;
+    if (res && res.user) {
+      setBusy(true, 'Checking authorization…');
+      handleUser(res.user, 'google').finally(function () { setBusy(false); });
+    }
+  }).catch(function (err) {
+    if (err && err.code) {
+      console.error(err);
+      setMsg(friendlyError(err.code), 'error');
+    }
   });
 
-  // ---------- Email Login / Sign Up ----------
-  $('emailForm').addEventListener('submit', async (e) => {
+  // Email Login / Sign Up
+  $('emailForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (busy) return;
     setMsg('');
 
-    const email = $('email').value.trim();
-    const password = $('password').value;
+    var email = ($('email').value || '').trim();
+    var password = $('password').value || '';
 
-    if (!email || !email.includes('@')) {
+    if (!email || email.indexOf('@') < 1) {
       setMsg('Please enter a valid email address.', 'error');
       $('email').focus();
       return;
@@ -223,7 +610,7 @@
     }
 
     if (mode === 'signup') {
-      const confirm = $('confirmPassword').value;
+      var confirm = $('confirmPassword').value || '';
       if (password !== confirm) {
         setMsg('Passwords do not match.', 'error');
         $('confirmPassword').focus();
@@ -234,55 +621,58 @@
     try {
       setBusy(true, mode === 'signup' ? 'Creating account…' : 'Signing in…');
 
+      var res;
       if (mode === 'signup') {
-        // Creates the Firebase Auth user only — no Firestore writes
-        const res = await auth.createUserWithEmailAndPassword(email, password);
+        // Creates Auth user only (no Firestore write -> fixes empty path error)
+        res = await auth.createUserWithEmailAndPassword(email, password);
         setBusy(false);
-        await handleUser(res.user);
+        await handleUser(res.user, 'signup');
       } else {
-        const res = await auth.signInWithEmailAndPassword(email, password);
+        res = await auth.signInWithEmailAndPassword(email, password);
         setBusy(false);
-        await handleUser(res.user);
+        await handleUser(res.user, 'login');
       }
     } catch (err) {
       console.error(err);
       setBusy(false);
-      setMsg(friendlyAuthError(err.code), 'error');
+      setMsg(friendlyError(err.code), 'error');
     }
   });
 
-  // ---------- Forgot password ----------
-  $('forgotBtn').addEventListener('click', async () => {
+  // Forgot Password
+  $('forgotBtn').addEventListener('click', async function () {
     if (busy) return;
-    const email = $('email').value.trim();
-    if (!email || !email.includes('@')) {
-      setMsg('Enter your email first, then tap “Forgot password?”', 'error');
+    var email = ($('email').value || '').trim();
+
+    if (!email || email.indexOf('@') < 1) {
+      setMsg('Enter your email first, then tap "Forgot password?".', 'error');
       $('email').focus();
       return;
     }
+
     try {
       await auth.sendPasswordResetEmail(email);
       setMsg('Password reset email sent. Check your inbox.', 'ok');
     } catch (err) {
       console.error(err);
-      setMsg(friendlyAuthError(err.code), 'error');
+      setMsg(friendlyError(err.code), 'error');
     }
   });
 
-  // ---------- Initial state ----------
+  // If already signed in as doctor, redirect silently
+  auth.onAuthStateChanged(async function (user) {
+    if (!user || busy) return;
+    try {
+      var tok = await user.getIdTokenResult(true);
+      if (tok.claims && tok.claims[DOCTOR_CLAIM] === true) {
+        window.location.replace(DASHBOARD_URL);
+      }
+    } catch (e) { /* ignore */ }
+  });
+
+  // Init
   setMode('login');
-
-  // If user is already signed in, try to redirect silently
-  auth.onAuthStateChanged(async (user) => {
-    if (!user) return;
-    // Avoid interrupting a fresh sign-in attempt already handled
-    if (busy) return;
-    const tok = await user.getIdTokenResult(true).catch(() => null);
-    if (tok && tok.claims[CLAIM] === true) {
-      location.href = ROUTE_DASH;
-    }
-  });
+})();
 </script>
-
 </body>
 </html>
