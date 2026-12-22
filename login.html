@@ -15,9 +15,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=4">
 
-<!-- Firebase Auth only (compat) -->
+<!-- Firebase SDKs (compat) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
 <style>
   /* ============================================================
@@ -69,7 +70,6 @@
     box-sizing: border-box;
   }
 
-  /* Logo matches the patient form hero icon */
   .login-logo{
     width: 68px;
     height: 68px;
@@ -97,7 +97,6 @@
     margin: 0 0 20px;
   }
 
-  /* Google button — clean card style */
   .btn-google{
     width: 100%;
     display: inline-flex;
@@ -131,7 +130,6 @@
     flex-shrink: 0;
   }
 
-  /* Divider */
   .login-divider{
     display: flex;
     align-items: center;
@@ -151,7 +149,6 @@
     background: var(--border, #e5eaf0);
   }
 
-  /* Segmented Login / Sign Up tabs */
   .auth-tabs{
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -182,7 +179,6 @@
     box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
   }
 
-  /* Fields */
   .login-card .field{
     text-align: left;
     margin-bottom: 12px;
@@ -237,7 +233,6 @@
   }
   .link-btn:hover{ color: var(--primary, #0d9488); }
 
-  /* Primary submit button matching patient form */
   .login-submit{
     width: 100%;
     display: inline-flex;
@@ -276,7 +271,6 @@
     animation: spin .7s linear infinite;
   }
 
-  /* Alert / status box */
   .login-msg{
     display: none;
     margin-top: 14px;
@@ -391,31 +385,47 @@
   </div>
 </div>
 
+<!-- Fallback notice if config.js fails to load -->
 <script>
-(function () {
-  'use strict';
+  window.__loginReady = false;
+  setTimeout(function () {
+    if (!window.__loginReady) {
+      var m = document.getElementById('msg');
+      if (m) {
+        m.textContent = 'Could not load config.js. Please refresh the page.';
+        m.className = 'login-msg show error';
+      }
+    }
+  }, 5000);
+</script>
 
-  var $ = function (id) { return document.getElementById(id); };
+<script type="module">
+  import { CONFIG, bootAnalytics, bootFirebase } from './config.js';
 
-  // Same Firebase project as config.js (embedded fallback so login never breaks)
-  var FALLBACK_CONFIG = {
-    apiKey:            "AIzaSyAfsIyKmv41o033skKL2CLpUsoX39L5a_g",
-    authDomain:        "mywebsites-ibnoufme.firebaseapp.com",
-    projectId:         "mywebsites-ibnoufme",
-    storageBucket:     "mywebsites-ibnoufme.firebasestorage.app",
-    messagingSenderId: "981810520926",
-    appId:             "1:981810520926:web:d6184e61b458f10d9be5cf"
-  };
+  window.__loginReady = true;
+  bootAnalytics();
 
-  var DOCTOR_CLAIM = 'doctor';
-  var DASHBOARD_URL = './dashboard.html';
+  const $ = (id) => document.getElementById(id);
 
-  var mode = 'login'; // 'login' | 'signup'
-  var busy = false;
-  var redirectChecked = false;
+  // ---------- All config comes from config.js ----------
+  const CLAIM           = CONFIG.doctors.customClaim;
+  const DASHBOARD_URL   = CONFIG.routes.doctorDash;
+  const DOCTORS_COLL    = CONFIG.firestore.doctors;
+  const DEFAULT_DOCTORS = (CONFIG.doctors.defaultDoctors || [])
+    .map((e) => String(e).trim().toLowerCase());
 
+  // ---------- State ----------
+  let mode = 'login';
+  let busy = false;
+  let checking = false;
+  let redirectChecked = false;
+
+  let auth = null;
+  let db = null;
+
+  // ---------- Helpers ----------
   function setMsg(text, type) {
-    var el = $('msg');
+    const el = $('msg');
     if (!el) return;
     if (!text) {
       el.textContent = '';
@@ -430,7 +440,7 @@
     busy = state;
     $('submitBtn').disabled = state;
     $('googleBtn').disabled = state;
-    var lbl = $('submitLabel');
+    const lbl = $('submitLabel');
     if (state) {
       lbl.innerHTML = '<span class="spinner"></span> ' + (label || 'Please wait…');
     } else {
@@ -456,45 +466,39 @@
     }
   }
 
-  if (typeof firebase === 'undefined') {
-    setMsg('Firebase SDK failed to load. Check your connection and refresh.', 'error');
-    return;
+  function normalizeEmail(e) {
+    return String(e || '').trim().toLowerCase();
   }
 
-  var auth;
-  try {
-    if (!firebase.apps || !firebase.apps.length) {
-      firebase.initializeApp(FALLBACK_CONFIG);
+  async function isAuthorized(user) {
+    const email = normalizeEmail(user.email);
+
+    // 1) Always-approved email(s) from config.js
+    if (DEFAULT_DOCTORS.includes(email)) return true;
+
+    // 2) Custom claim from config.js
+    try {
+      const tok = await user.getIdTokenResult(true);
+      if (tok.claims && tok.claims[CLAIM] === true) return true;
+    } catch (e) { /* ignore */ }
+
+    // 3) Optional Firestore allowlist (collection name from config.js)
+    if (email && db && DOCTORS_COLL) {
+      try {
+        const snap = await db.collection(DOCTORS_COLL).doc(email).get();
+        if (snap.exists && (snap.data() || {}).active !== false) return true;
+      } catch (e) { /* ignore */ }
     }
-    auth = firebase.auth();
-  } catch (e) {
-    setMsg('Firebase init error: ' + e.message, 'error');
-    return;
-  }
 
-  function setMode(newMode) {
-    mode = newMode;
-    var isSignup = mode === 'signup';
-
-    document.querySelectorAll('.auth-tab').forEach(function (tab) {
-      var active = tab.getAttribute('data-mode') === mode;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-
-    $('confirmWrap').style.display = isSignup ? 'block' : 'none';
-    $('password').autocomplete = isSignup ? 'new-password' : 'current-password';
-    $('forgotBtn').style.display = isSignup ? 'none' : 'inline-block';
-    $('submitLabel').textContent = isSignup ? 'Create Account' : 'Sign In';
-
-    setMsg('');
+    return false;
   }
 
   async function handleUser(user, context) {
+    checking = true;
     try {
-      var tok = await user.getIdTokenResult(true);
+      const ok = await isAuthorized(user);
 
-      if (tok.claims && tok.claims[DOCTOR_CLAIM] === true) {
+      if (ok) {
         setMsg('Authorized. Opening dashboard…', 'ok');
         window.location.replace(DASHBOARD_URL);
         return;
@@ -508,38 +512,66 @@
           'ok'
         );
       } else {
-        setMsg(
-          'This account is not authorized as a doctor. Contact admin.',
-          'error'
-        );
+        setMsg('This account is not authorized as a doctor. Contact admin.', 'error');
       }
     } catch (err) {
       console.error(err);
       setMsg('Authorization check failed. Please try again.', 'error');
+    } finally {
+      checking = false;
     }
   }
 
-  // Tabs
-  document.querySelectorAll('.auth-tab').forEach(function (tab) {
-    tab.addEventListener('click', function () {
+  function setMode(newMode) {
+    mode = newMode;
+    const isSignup = mode === 'signup';
+
+    document.querySelectorAll('.auth-tab').forEach((tab) => {
+      const active = tab.getAttribute('data-mode') === mode;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    $('confirmWrap').style.display = isSignup ? 'block' : 'none';
+    $('password').autocomplete = isSignup ? 'new-password' : 'current-password';
+    $('forgotBtn').style.display = isSignup ? 'none' : 'inline-block';
+    $('submitLabel').textContent = isSignup ? 'Create Account' : 'Sign In';
+
+    setMsg('');
+  }
+
+  // ---------- Firebase init ----------
+  try {
+    const fb = bootFirebase({ withAuth: true, withFirestore: true });
+    auth = fb.auth;
+    db = fb.db;
+  } catch (e) {
+    setMsg('Firebase init error: ' + e.message, 'error');
+    throw e;
+  }
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.auth-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
       if (busy) return;
       setMode(tab.getAttribute('data-mode'));
     });
   });
 
-  // Google Sign-In
-  $('googleBtn').addEventListener('click', async function () {
+  // ---------- Google Sign-In ----------
+  $('googleBtn').addEventListener('click', async () => {
     if (busy) return;
     setMsg('');
 
-    var provider = new firebase.auth.GoogleAuthProvider();
+    const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    setBusy(true, 'Opening Google…');
 
     if (isMobile) {
       try {
-        setBusy(true, 'Opening Google…');
         await auth.signInWithRedirect(provider);
         return;
       } catch (err) {
@@ -551,52 +583,56 @@
     }
 
     try {
-      setBusy(true, 'Opening Google…');
-      var res = await auth.signInWithPopup(provider);
-      setBusy(false);
+      const res = await auth.signInWithPopup(provider);
       await handleUser(res.user, 'google');
     } catch (err) {
       console.error(err);
-      if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+      if (err.code === 'auth/popup-blocked') {
         setMsg('Redirecting to Google sign-in…', 'info');
         try {
           await auth.signInWithRedirect(provider);
           return;
         } catch (e2) {
           console.error(e2);
-          setBusy(false);
           setMsg(friendlyError(e2.code), 'error');
         }
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        setMsg(friendlyError(err.code), 'error');
       } else {
-        setBusy(false);
         setMsg(friendlyError(err.code), 'error');
       }
+    } finally {
+      setBusy(false);
     }
   });
 
-  // Handle Google redirect result on return
-  auth.getRedirectResult().then(function (res) {
+  // ---------- Handle Google redirect result ----------
+  auth.getRedirectResult().then(async (res) => {
     if (redirectChecked) return;
     redirectChecked = true;
     if (res && res.user) {
       setBusy(true, 'Checking authorization…');
-      handleUser(res.user, 'google').finally(function () { setBusy(false); });
+      try {
+        await handleUser(res.user, 'google');
+      } finally {
+        setBusy(false);
+      }
     }
-  }).catch(function (err) {
+  }).catch((err) => {
     if (err && err.code) {
       console.error(err);
       setMsg(friendlyError(err.code), 'error');
     }
   });
 
-  // Email Login / Sign Up
-  $('emailForm').addEventListener('submit', async function (e) {
+  // ---------- Email Login / Sign Up ----------
+  $('emailForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
     setMsg('');
 
-    var email = ($('email').value || '').trim();
-    var password = $('password').value || '';
+    const email = ($('email').value || '').trim();
+    const password = $('password').value || '';
 
     if (!email || email.indexOf('@') < 1) {
       setMsg('Please enter a valid email address.', 'error');
@@ -610,7 +646,7 @@
     }
 
     if (mode === 'signup') {
-      var confirm = $('confirmPassword').value || '';
+      const confirm = $('confirmPassword').value || '';
       if (password !== confirm) {
         setMsg('Passwords do not match.', 'error');
         $('confirmPassword').focus();
@@ -618,31 +654,28 @@
       }
     }
 
-    try {
-      setBusy(true, mode === 'signup' ? 'Creating account…' : 'Signing in…');
+    setBusy(true, mode === 'signup' ? 'Creating account…' : 'Signing in…');
 
-      var res;
+    try {
       if (mode === 'signup') {
-        // Creates Auth user only (no Firestore write -> fixes empty path error)
-        res = await auth.createUserWithEmailAndPassword(email, password);
-        setBusy(false);
+        const res = await auth.createUserWithEmailAndPassword(email, password);
         await handleUser(res.user, 'signup');
       } else {
-        res = await auth.signInWithEmailAndPassword(email, password);
-        setBusy(false);
+        const res = await auth.signInWithEmailAndPassword(email, password);
         await handleUser(res.user, 'login');
       }
     } catch (err) {
       console.error(err);
-      setBusy(false);
       setMsg(friendlyError(err.code), 'error');
+    } finally {
+      setBusy(false);
     }
   });
 
-  // Forgot Password
-  $('forgotBtn').addEventListener('click', async function () {
+  // ---------- Forgot Password ----------
+  $('forgotBtn').addEventListener('click', async () => {
     if (busy) return;
-    var email = ($('email').value || '').trim();
+    const email = ($('email').value || '').trim();
 
     if (!email || email.indexOf('@') < 1) {
       setMsg('Enter your email first, then tap "Forgot password?".', 'error');
@@ -659,20 +692,22 @@
     }
   });
 
-  // If already signed in as doctor, redirect silently
-  auth.onAuthStateChanged(async function (user) {
-    if (!user || busy) return;
-    try {
-      var tok = await user.getIdTokenResult(true);
-      if (tok.claims && tok.claims[DOCTOR_CLAIM] === true) {
-        window.location.replace(DASHBOARD_URL);
-      }
-    } catch (e) { /* ignore */ }
+  // ---------- Already signed in (page load) ----------
+  auth.onAuthStateChanged(async (user) => {
+    if (!user || busy || checking) return;
+
+    const ok = await isAuthorized(user);
+    if (ok) {
+      window.location.replace(DASHBOARD_URL);
+      return;
+    }
+
+    await auth.signOut();
+    setMsg('This account is not authorized as a doctor. Contact admin.', 'error');
   });
 
-  // Init
+  // ---------- Init ----------
   setMode('login');
-})();
 </script>
 </body>
 </html>
