@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d9488">
+<meta name="robots" content="noindex, nofollow">
+<title>Review Access Request — Anaesthesia Clinic</title>
+
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=4">
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+  html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch}
+  body{margin:0;padding:0;background:linear-gradient(160deg,#eaf3f4 0%,#e2f1f2 50%,#e8f3ff 100%);font-family:'Inter',system-ui,-apple-system,sans-serif;color:#0f172a}
+  .shell{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:28px 16px;box-sizing:border-box}
+  .card{width:100%;max-width:440px;background:#fff;border:1px solid #e5eaf0;border-radius:24px;padding:28px 24px 22px;text-align:center;box-shadow:0 2px 10px rgba(15,23,42,.04),0 14px 40px rgba(13,148,136,.12)}
+  .logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(135deg,#14b8a6,#0d9488);display:grid;place-items:center;font-size:30px;color:#fff;box-shadow:0 12px 28px rgba(13,148,136,.30)}
+  h1{font-size:21px;font-weight:700;margin:0 0 8px}
+  .sub{color:#64748b;font-size:13.5px;margin:0 0 20px;line-height:1.5}
+  .info-box{background:#f7fafb;border:1px solid #e5eaf0;border-radius:12px;padding:14px;text-align:left;margin-bottom:16px}
+  .info-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px}
+  .info-row .k{color:#64748b;font-weight:500}
+  .info-row .v{color:#0f172a;font-weight:600;word-break:break-word;text-align:right}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;min-height:48px;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .btn-primary{background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;box-shadow:0 4px 14px rgba(13,148,136,.28)}
+  .btn-danger{background:#fee2e2;color:#7f1d1d;border:1.5px solid #fecaca}
+  .btn-google{background:#fff;color:#0f172a;border:1.5px solid #cfd8e3;box-shadow:0 2px 6px rgba(15,23,42,.04)}
+  .btn-google:hover{border-color:#0d9488}
+  .g-logo{width:18px;height:18px}
+  .msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.45;display:none}
+  .msg.show{display:block}
+  .msg.ok{background:#d1fae5;color:#065f46;border:1px solid rgba(16,185,129,.3)}
+  .msg.error{background:#fee2e2;color:#7f1d1d;border:1px solid rgba(239,68,68,.25)}
+  .msg.info{background:#d3f2ee;color:#0f766e;border:1px solid rgba(13,148,136,.25)}
+  .actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="card">
+    <div class="logo" id="icon">🔔</div>
+    <h1 id="title">Review Access Request</h1>
+    <p class="sub" id="subtitle">Loading request…</p>
+    <div id="info"></div>
+    <div class="actions" id="actions"></div>
+    <div id="msg" class="msg"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { CONFIG, bootAnalytics, bootFirebase } from './config.js';
+  bootAnalytics();
+
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const TOKEN  = (params.get('t') || '').trim();
+  const ACTION = (params.get('a') || '').trim().toLowerCase(); // approve | reject
+
+  const DOCTORS_COLL  = CONFIG.firestore.doctors;
+  const REQUESTS_COLL = CONFIG.firestore.accessRequests;
+  const ROUTE_LOGIN   = CONFIG.routes.doctorLogin;
+  const ADMIN_EMAILS  = (CONFIG.doctors.adminEmails || []).map(e => String(e).trim().toLowerCase());
+
+  let auth = null, db = null;
+
+  function setMsg(text, type) {
+    const el = $('msg');
+    if (!text) { el.textContent = ''; el.className = 'msg'; return; }
+    el.textContent = text;
+    el.className = 'msg show ' + (type || 'info');
+  }
+
+  function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+
+  async function findRequestByToken(token) {
+    try {
+      const snap = await db.collection(REQUESTS_COLL).where('token', '==', token).limit(1).get();
+      if (snap.empty) return null;
+      const doc = snap.docs[0];
+      return { id: doc.id, ...doc.data() };
+    } catch (e) {
+      console.error(e);
+      return null;
+    }
+  }
+
+  function renderInfo(req) {
+    const created = req.createdAt?.toDate?.()?.toLocaleString?.() || '—';
+    $('info').innerHTML = `
+      <div class="info-box">
+        <div class="info-row"><span class="k">Email</span><span class="v">${esc(req.email || '—')}</span></div>
+        <div class="info-row"><span class="k">Requested</span><span class="v">${esc(created)}</span></div>
+        <div class="info-row"><span class="k">Current status</span><span class="v">${esc(req.status || 'pending')}</span></div>
+      </div>
+    `;
+  }
+
+  function showNeedsAdmin() {
+    $('title').textContent = 'Admin Sign-In Required';
+    $('subtitle').textContent = 'Please sign in with your admin Google account to process this request.';
+    $('info').innerHTML = '';
+    $('actions').innerHTML = `
+      <button class="btn btn-google" id="googleBtn">
+        <svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09A7.02 7.02 0 015.46 12c0-.73.13-1.43.36-2.09V7.07H2.18A11 11 0 001 12c0 1.78.42 3.46 1.18 4.93l3.66-2.84z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/>
+        </svg>
+        Sign in with Google
+      </button>
+      <button class="btn" style="background:#f1f5f9;color:#475569" onclick="location.href='${esc(ROUTE_LOGIN)}'">Back to Login</button>
+    `;
+    $('googleBtn').addEventListener('click', async () => {
+      setMsg('');
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      try {
+        if (isMobile) await auth.signInWithRedirect(provider);
+        else await auth.signInWithPopup(provider);
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked') {
+          try { await auth.signInWithRedirect(provider); } catch (e2) { setMsg('Google sign-in failed: ' + e2.message, 'error'); }
+        } else if (err.code !== 'auth/popup-closed-by-user') {
+          setMsg('Google sign-in failed: ' + err.message, 'error');
+        }
+      }
+    });
+  }
+
+  async function processAction(req, action, adminEmail) {
+    const email = (req.email || '').toLowerCase();
+
+    if (action === 'approve') {
+      await db.collection(DOCTORS_COLL).doc(email).set({
+        email: email,
+        active: true,
+        addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        addedBy: adminEmail + ' (email link)',
+      }, { merge: true });
+
+      await db.collection(REQUESTS_COLL).doc(req.id).update({
+        status: 'approved',
+        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        reviewedBy: adminEmail,
+      });
+
+      // Try to send set-password email to the new doctor
+      let resetStatus = 'sent';
+      try {
+        await auth.sendPasswordResetEmail(email);
+      } catch (e) {
+        if (e.code === 'auth/user-not-found') resetStatus = 'no-account';
+        else { resetStatus = 'error'; console.error(e); }
+      }
+
+      $('icon').textContent = '✅';
+      $('title').textContent = 'Request Approved';
+      $('subtitle').textContent = email + ' has been added as a doctor and can now access the dashboard.';
+      $('actions').innerHTML = '';
+
+      if (resetStatus === 'sent') {
+        setMsg('Set-password email sent to ' + email + '.', 'ok');
+      } else if (resetStatus === 'no-account') {
+        setMsg('Added. No Firebase account exists yet — the doctor must sign up once at the login page, then they will be auto-approved.', 'info');
+      } else {
+        setMsg('Added. Could not send password email — ask the doctor to use "Forgot password" on the login page.', 'info');
+      }
+      return;
+    }
+
+    if (action === 'reject') {
+      await db.collection(REQUESTS_COLL).doc(req.id).update({
+        status: 'rejected',
+        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        reviewedBy: adminEmail,
+      });
+
+      $('icon').textContent = '❌';
+      $('title').textContent = 'Request Rejected';
+      $('subtitle').textContent = email + ' was not granted access.';
+      $('actions').innerHTML = '';
+      setMsg('The user will see "access rejected" if they try to sign in.', 'info');
+      return;
+    }
+
+    setMsg('Unknown action. Use ?a=approve or ?a=reject', 'error');
+  }
+
+  async function main() {
+    if (!TOKEN) {
+      $('subtitle').textContent = 'Missing token in URL.';
+      setMsg('Open the link from your email again.', 'error');
+      return;
+    }
+    if (ACTION !== 'approve' && ACTION !== 'reject') {
+      $('subtitle').textContent = 'Invalid action.';
+      setMsg('The link must contain a=approve or a=reject.', 'error');
+      return;
+    }
+
+    try {
+      const fb = bootFirebase({ withAuth: true, withFirestore: true });
+      auth = fb.auth;
+      db = fb.db;
+    } catch (e) {
+      setMsg('Firebase init error: ' + e.message, 'error');
+      return;
+    }
+
+    // Wait for auth state
+    const user = await new Promise((resolve) => {
+      const unsub = auth.onAuthStateChanged((u) => { unsub(); resolve(u); });
+    });
+
+    const email = (user && user.email || '').trim().toLowerCase();
+    const isAdmin = user && ADMIN_EMAILS.includes(email);
+
+    if (!isAdmin) {
+      showNeedsAdmin();
+      // If redirected back from Google sign-in, handle it
+      try {
+        const res = await auth.getRedirectResult();
+        if (res && res.user) {
+          const email2 = (res.user.email || '').trim().toLowerCase();
+          if (ADMIN_EMAILS.includes(email2)) {
+            location.reload();
+            return;
+          }
+        }
+      } catch (e) {}
+      return;
+    }
+
+    // Admin signed in — look up request
+    $('subtitle').textContent = 'Processing…';
+    const req = await findRequestByToken(TOKEN);
+    if (!req) {
+      $('title').textContent = 'Request Not Found';
+      $('subtitle').textContent = 'This request may have been deleted or the link is invalid.';
+      $('icon').textContent = '⚠️';
+      return;
+    }
+
+    if (req.status === 'approved' || req.status === 'rejected') {
+      $('icon').textContent = req.status === 'approved' ? '✅' : '❌';
+      $('title').textContent = 'Already ' + req.status;
+      $('subtitle').textContent = 'This request was already processed.';
+      renderInfo(req);
+      setMsg('You can close this window.', 'info');
+      return;
+    }
+
+    renderInfo(req);
+
+    // Show confirmation buttons
+    const actionLabel = ACTION === 'approve' ? 'Approve' : 'Reject';
+    $('title').textContent = actionLabel + ' Request';
+    $('subtitle').textContent = 'Confirm to ' + actionLabel.toLowerCase() + ' access for ' + req.email;
+    $('actions').innerHTML = `
+      <button class="btn btn-primary" id="confirmBtn">${actionLabel}</button>
+      <button class="btn" style="background:#f1f5f9;color:#475569" id="cancelBtn">Cancel</button>
+    `;
+
+    $('confirmBtn').addEventListener('click', async () => {
+      $('confirmBtn').disabled = true;
+      $('confirmBtn').textContent = 'Processing…';
+      try {
+        await processAction(req, ACTION, email);
+      } catch (e) {
+        console.error(e);
+        setMsg('Failed: ' + e.message, 'error');
+        $('confirmBtn').disabled = false;
+        $('confirmBtn').textContent = actionLabel;
+      }
+    });
+
+    $('cancelBtn').addEventListener('click', () => {
+      location.href = ROUTE_LOGIN;
+    });
+  }
+
+  main();
+</script>
+</body>
+</html>
