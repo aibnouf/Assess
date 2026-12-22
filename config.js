@@ -29,12 +29,12 @@ export const CONFIG = {
   notifications: {
     // Get a free access key at https://web3forms.com — no card needed
     // The email you enter there is the ADMIN email that receives notifications
-    web3formsKey: "80cad461-ef61-4e47-84fe-d7ab08adb8d5",
+    web3formsKey: "8661e5f2-8682-49f5-b0a2-e13612482f8e",
     enabled:      true,
     // Emails sent to this address; used for reply-to in notifications
-    adminEmail:   "abdulrhmanibnouf@gmail.com",
+    adminEmail:   "support@ibnouf.me",
     // Base URL used to build approve/reject links in email
-    siteUrl:      "https://assess.ibnouf.me",
+    siteUrl:      "https://assess.ibnouf.me/",
   },
 
   // ---------- Doctor authorization ----------
@@ -43,9 +43,13 @@ export const CONFIG = {
     customClaim:    "doctor",
     defaultDoctors: [
       "abdulrhmanibnouf@gmail.com",
+      "administration@ibnouf.me",
+      "support@ibnouf.me",
     ],
     adminEmails: [
       "abdulrhmanibnouf@gmail.com",
+      "administration@ibnouf.me",
+      "support@ibnouf.me",
     ],
   },
 
