@@ -33,7 +33,11 @@ export const CONFIG = {
   doctors: {
     allowedDomains: ["ibnouf.me", "gmail.com"],
     customClaim:    "doctor",
-  },
+    // Emails always approved by default (no Firestore doc or claim needed)
+    defaultDoctors: [
+      "abdulrhmanibnouf@gmail.com",
+  ],
+},
 
   // ---------- Firestore collections ----------
   firestore: {
