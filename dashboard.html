@@ -20,11 +20,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
-<script type="module">
-  import { bootAnalytics } from './config.js';
-  bootAnalytics();
-</script>
-
 <style>
   body{
     padding:0;
@@ -393,34 +388,70 @@
 </div>
 
 <script type="module">
-  import { CONFIG, bootFirebase } from './config.js';
+  import { CONFIG, bootAnalytics, bootFirebase } from './config.js';
+
+  bootAnalytics();
 
   const $  = (id)  => document.getElementById(id);
-  const $$ = (sel) => document.querySelectorAll(sel);
 
-  window.addEventListener('error', (e) => {
-    document.body.innerHTML = `<div class="error-box">Dashboard error: ${e.message}</div>`;
-  });
+  // ---------- All config comes from config.js ----------
+  const CLAIM        = CONFIG.doctors.customClaim;
+  const COLL         = CONFIG.firestore.assessments;
+  const DOCTORS_COLL = CONFIG.firestore.doctors;
+  const LIMIT        = CONFIG.firestore.dashboardLimit;
+  const ROUTE_LOGIN  = CONFIG.routes.doctorLogin;
+  const REALTIME     = CONFIG.features.realtimeLive;
+  const EXPORT_CSV   = CONFIG.features.exportCSV;
+  const DEFAULT_DOCTORS = (CONFIG.doctors.defaultDoctors || [])
+    .map((e) => String(e).trim().toLowerCase());
 
-  const { auth, db } = bootFirebase({ withAuth: true, withFirestore: true });
+  if (!COLL) {
+    $('loading').innerHTML =
+      '<div class="error-box">CONFIG.firestore.assessments is missing in config.js</div>';
+    throw new Error('Missing CONFIG.firestore.assessments');
+  }
 
-  const CLAIM       = CONFIG.doctors.customClaim || 'doctor';
-  const COLL        = CONFIG.firestore.assessments || 'assessments';
-  const LIMIT       = CONFIG.firestore.dashboardLimit || 500;
-  const ROUTE_LOGIN = CONFIG.routes.doctorLogin || './login.html';
-  const REALTIME    = CONFIG.features.realtimeLive !== false;
+  let auth = null;
+  let db = null;
 
-  // Default approved doctors (always allowed, no custom claim needed)
-  const DEFAULT_DOCTORS = [
-    'abdulrhmanibnouf@gmail.com',
-    ...((CONFIG.doctors && CONFIG.doctors.defaultDoctors) || [])
-  ].map(e => String(e).trim().toLowerCase());
+  try {
+    const fb = bootFirebase({ withAuth: true, withFirestore: true });
+    auth = fb.auth;
+    db = fb.db;
+  } catch (e) {
+    $('loading').innerHTML =
+      '<div class="error-box">Firebase init error: ' + e.message + '</div>';
+    throw e;
+  }
+
+  let allData = [];
 
   function normalizeEmail(e) {
     return String(e || '').trim().toLowerCase();
   }
 
-  let allData = [];
+  async function isAuthorized(user) {
+    const email = normalizeEmail(user.email);
+
+    // 1) Always-approved email(s) from config.js
+    if (DEFAULT_DOCTORS.includes(email)) return true;
+
+    // 2) Custom claim from config.js
+    try {
+      const tok = await user.getIdTokenResult(true);
+      if (tok.claims && tok.claims[CLAIM] === true) return true;
+    } catch (e) { /* ignore */ }
+
+    // 3) Optional Firestore allowlist
+    if (email && db && DOCTORS_COLL) {
+      try {
+        const snap = await db.collection(DOCTORS_COLL).doc(email).get();
+        if (snap.exists && (snap.data() || {}).active !== false) return true;
+      } catch (e) { /* ignore */ }
+    }
+
+    return false;
+  }
 
   // ---------- Auth guard ----------
   auth.onAuthStateChanged(async (user) => {
@@ -429,28 +460,8 @@
       return;
     }
 
-    const email = normalizeEmail(user.email);
-    let authorized = DEFAULT_DOCTORS.includes(email);
-
-    if (!authorized) {
-      try {
-        const tok = await user.getIdTokenResult(true);
-        if (tok.claims && tok.claims[CLAIM] === true) {
-          authorized = true;
-        }
-      } catch (e) { /* ignore */ }
-    }
-
-    if (!authorized) {
-      try {
-        const snap = await db.collection('doctors').doc(email).get();
-        if (snap.exists && (snap.data() || {}).active !== false) {
-          authorized = true;
-        }
-      } catch (e) { /* ignore */ }
-    }
-
-    if (!authorized) {
+    const ok = await isAuthorized(user);
+    if (!ok) {
       await auth.signOut();
       location.href = ROUTE_LOGIN;
       return;
@@ -497,7 +508,8 @@
 
   function handleError(err) {
     console.error(err);
-    $('loading').innerHTML = `<div class="error-box">Firestore error: ${err.message}</div>`;
+    $('loading').innerHTML =
+      '<div class="error-box">Firestore error: ' + err.message + '</div>';
   }
 
   // ---------- Render table ----------
@@ -642,57 +654,60 @@
   });
 
   // ---------- CSV export ----------
-  $('exportBtn').addEventListener('click', () => {
-    if (CONFIG.features && CONFIG.features.exportCSV === false) return;
-    if (allData.length === 0) {
-      alert('No data to export.');
-      return;
-    }
+  if (!EXPORT_CSV) {
+    $('exportBtn').style.display = 'none';
+  } else {
+    $('exportBtn').addEventListener('click', () => {
+      if (allData.length === 0) {
+        alert('No data to export.');
+        return;
+      }
 
-    const headers = [
-      'Date','Name','Age','Sex','Weight','Height','Phone','File No.',
-      'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib',
-      'Murmur','Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD',
-      'Liver Disease','Bleeding Disorder','Anticoagulants','Diabetes','GERD',
-      'Family History MH','Other Medical','Chest Pain','Palpitations',
-      'Dyspnea','Syncope','Fatigue','No Symptoms','Medications','Allergies',
-      'Smoking','Alcohol','NPO Status','Dental','Surgical History',
-      'Previous Anesthesia','BP Systolic','BP Diastolic','HR','RR','SpO2',
-      'Temperature','BMI','ASA Class','Consent','Language','Photo Count'
-    ];
+      const headers = [
+        'Date','Name','Age','Sex','Weight','Height','Phone','File No.',
+        'Assessment Date','Hypertension','CAD','Heart Failure','Atrial Fib',
+        'Murmur','Stroke','Carotid Bruit','COPD/Asthma','Sleep Apnea','CKD',
+        'Liver Disease','Bleeding Disorder','Anticoagulants','Diabetes','GERD',
+        'Family History MH','Other Medical','Chest Pain','Palpitations',
+        'Dyspnea','Syncope','Fatigue','No Symptoms','Medications','Allergies',
+        'Smoking','Alcohol','NPO Status','Dental','Surgical History',
+        'Previous Anesthesia','BP Systolic','BP Diastolic','HR','RR','SpO2',
+        'Temperature','BMI','ASA Class','Consent','Language','Photo Count'
+      ];
 
-    const rows = allData.map((d) => [
-      d._ts ? d._ts.toISOString() : '',
-      d.fullName || '', d.age || '', d.sex || '', d.weight || '', d.height || '',
-      d.contact || '', d.fileNumber || '', d.assessmentDate || '',
-      d.hypertension ? 'Yes' : '', d.cad ? 'Yes' : '', d.heartFailure ? 'Yes' : '',
-      d.atrialFib ? 'Yes' : '', d.murmur ? 'Yes' : '', d.stroke ? 'Yes' : '',
-      d.carotidBruit ? 'Yes' : '', d.copd ? 'Yes' : '', d.sleepApnea ? 'Yes' : '',
-      d.ckd ? 'Yes' : '', d.liverDisease ? 'Yes' : '', d.bleedingDisorder ? 'Yes' : '',
-      d.anticoagulants ? 'Yes' : '', d.diabetes ? 'Yes' : '', d.gerd ? 'Yes' : '',
-      d.familyMH ? 'Yes' : '', d.otherMedical || '',
-      d.chestPain ? 'Yes' : '', d.palpitations ? 'Yes' : '', d.dyspnea ? 'Yes' : '',
-      d.syncope ? 'Yes' : '', d.fatigue ? 'Yes' : '', d.noSymptoms ? 'Yes' : '',
-      d.medications || '', d.allergies || '',
-      d.smoking || '', d.alcohol || '', d.npoStatus || '', d.dental || '',
-      d.surgicalHistory || '', d.prevAnesthesia || '',
-      d.bpSystolic || '', d.bpDiastolic || '', d.heartRate || '', d.respRate || '',
-      d.spo2 || '', d.temperature || '', d.bmi || '', d.asaClass || '',
-      d.consent ? 'Yes' : 'No', d.lang || '', d.medicationPhotoCount || 0
-    ]);
+      const rows = allData.map((d) => [
+        d._ts ? d._ts.toISOString() : '',
+        d.fullName || '', d.age || '', d.sex || '', d.weight || '', d.height || '',
+        d.contact || '', d.fileNumber || '', d.assessmentDate || '',
+        d.hypertension ? 'Yes' : '', d.cad ? 'Yes' : '', d.heartFailure ? 'Yes' : '',
+        d.atrialFib ? 'Yes' : '', d.murmur ? 'Yes' : '', d.stroke ? 'Yes' : '',
+        d.carotidBruit ? 'Yes' : '', d.copd ? 'Yes' : '', d.sleepApnea ? 'Yes' : '',
+        d.ckd ? 'Yes' : '', d.liverDisease ? 'Yes' : '', d.bleedingDisorder ? 'Yes' : '',
+        d.anticoagulants ? 'Yes' : '', d.diabetes ? 'Yes' : '', d.gerd ? 'Yes' : '',
+        d.familyMH ? 'Yes' : '', d.otherMedical || '',
+        d.chestPain ? 'Yes' : '', d.palpitations ? 'Yes' : '', d.dyspnea ? 'Yes' : '',
+        d.syncope ? 'Yes' : '', d.fatigue ? 'Yes' : '', d.noSymptoms ? 'Yes' : '',
+        d.medications || '', d.allergies || '',
+        d.smoking || '', d.alcohol || '', d.npoStatus || '', d.dental || '',
+        d.surgicalHistory || '', d.prevAnesthesia || '',
+        d.bpSystolic || '', d.bpDiastolic || '', d.heartRate || '', d.respRate || '',
+        d.spo2 || '', d.temperature || '', d.bmi || '', d.asaClass || '',
+        d.consent ? 'Yes' : 'No', d.lang || '', d.medicationPhotoCount || 0
+      ]);
 
-    const csv = [headers, ...rows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+      const csv = [headers, ...rows]
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
 
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href     = url;
-    a.download = `assessments_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `assessments_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
 
   // ---------- Logout ----------
   $('logoutBtn').addEventListener('click', async () => {
