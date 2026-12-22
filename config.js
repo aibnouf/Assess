@@ -19,7 +19,7 @@ export const CONFIG = {
   },
 
   cloudinary: {
-    cloudName:    "cayoqyqp",
+    cloudName:    "ghpeg2hm",
     uploadPreset: "patient_meds",
     folder:       "assessments",
     enabled:      true,
