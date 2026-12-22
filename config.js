@@ -1,6 +1,7 @@
 // ============================================================
 // config.js — SINGLE SOURCE OF TRUTH
-// Edit only this file when credentials or limits change.
+// Every credential, email, route, collection, limit, and
+// feature toggle lives here. No other file hardcodes config.
 // ============================================================
 
 export const CONFIG = {
@@ -21,7 +22,7 @@ export const CONFIG = {
     enabled:       true,
   },
 
-  // ---------- Cloudinary (Free medication photo upload) ----------
+  // ---------- Cloudinary (free medication photo upload) ----------
   cloudinary: {
     cloudName:    "cayoqyqp",
     uploadPreset: "patient_meds",
@@ -33,19 +34,20 @@ export const CONFIG = {
   doctors: {
     allowedDomains: ["ibnouf.me", "gmail.com"],
     customClaim:    "doctor",
-    // Emails always approved by default (no Firestore doc or claim needed)
+    // Always-approved emails (no custom claim or Firestore doc needed)
     defaultDoctors: [
       "abdulrhmanibnouf@gmail.com",
-  ],
-},
+    ],
+  },
 
   // ---------- Firestore collections ----------
   firestore: {
     assessments:    "assessments",
+    doctors:        "doctors",       // optional allowlist collection
     dashboardLimit: 500,
   },
 
-  // ---------- Photo / Storage settings ----------
+  // ---------- Photo / storage limits ----------
   storage: {
     photoLimit:    4,
     photoMaxDim:   1280,
