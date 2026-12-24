@@ -68,14 +68,15 @@ export const CONFIG = {
   },
 
   form: {
-    defaultLang:      "ar",
-    rtlLanguages:     ["ar", "ur"],
-    autosaveDelayMs:  400,
-    autosaveToastMs:  1600,
-    successOverlayMs: 2800,
-    draftStorageKey:  "assess_draft_v2",
-    langStorageKey:   "assess_lang",
-  },
+  defaultLang:        "ar",
+  supportedLanguages: ["ar","en","ur","hi","bn","ne","fr","es","id","tl"],
+  rtlLanguages:       ["ar", "ur"],
+  autosaveDelayMs:    400,
+  autosaveToastMs:    1600,
+  successOverlayMs:   2800,
+  draftStorageKey:    "assess_draft_v2",
+  langStorageKey:     "assess_lang",
+},
 
   vitals: {
     bpSystolic:  { low: 90,   high: 140,  critLow: 70,   critHigh: 180 },
